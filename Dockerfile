@@ -127,6 +127,7 @@ RUN set -eu; \
     test -x /usr/local/bin/collector || { echo "GATE FAIL: /usr/local/bin/collector is not executable" >&2; exit 1; }; \
     test -r /manifest.yaml || { echo "GATE FAIL: /manifest.yaml is not readable" >&2; exit 1; }; \
     echo "GATE PASS: seed contract surface present (/usr/local/bin/collector, /manifest.yaml)"
+LABEL org.opencontainers.image.source="https://github.com/eshu-hq/eshu-collector-media-import"
 USER 65532:65532
 WORKDIR /data
 ENTRYPOINT ["/usr/local/bin/collector"]
