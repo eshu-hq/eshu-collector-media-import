@@ -1,0 +1,256 @@
+name: ci
+
+# Thin caller over the org reusable Go collector CI
+# (eshu-hq/.github go-collector-ci.yml v3, pinned by peeled commit SHA),
+# plus media-specific lanes. `ci-complete` is the sole required check.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly Monday 05:17 UTC sweep: govulncheck + gosec.
+    - cron: '17 5 * * 1'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: changes
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      go: ${{ steps.filter.outputs.go }}
+      fixtures: ${{ steps.filter.outputs.fixtures }}
+      shell: ${{ steps.filter.outputs.shell }}
+      deps: ${{ steps.filter.outputs.deps }}
+      image: ${{ steps.filter.outputs.image }}
+      workflow: ${{ steps.filter.outputs.workflow }}
+      misc: ${{ steps.filter.outputs.misc }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        id: filter
+        with:
+          predicate-quantifier: 'some-with-excludes'
+          filters: |
+            go:
+              - '**/*.go'
+              - 'go.mod'
+              - 'go.sum'
+              - '.golangci.yml'
+            fixtures:
+              - '**/testdata/**'
+              - 'manifest.yaml'
+              - 'specs/**'
+            shell:
+              - '**/*.sh'
+            deps:
+              - 'go.mod'
+              - 'go.sum'
+            image:
+              - 'Dockerfile'
+              - 'docker/**'
+              - '.dockerignore'
+              - 'manifest.yaml'
+              - 'specs/**'
+            workflow:
+              - '.github/workflows/**'
+            misc:
+              - '**'
+              - '!**/*.md'
+              - '!LICENSE'
+              - '!CODEOWNERS'
+              - '!**/*.go'
+              - '!go.mod'
+              - '!go.sum'
+              - '!.golangci.yml'
+              - '!**/testdata/**'
+              - '!manifest.yaml'
+              - '!specs/**'
+              - '!**/*.sh'
+              - '!Dockerfile'
+              - '!docker/**'
+              - '!.dockerignore'
+              - '!.github/workflows/**'
+
+  go-ci:
+    name: go-ci
+    if: always()
+    needs: [changes]
+    permissions:
+      contents: read
+    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@fecda785da16a7f265ee1cde2752434ca263118e # v3
+    with:
+      module: eshu-collector-media-import
+      working-directory: .
+      go-version-file: go.mod
+      coverage-floor: 75
+      run-image: false
+      run-lint: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
+      run-test: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.fixtures == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
+      run-race: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
+      run-shell: ${{ github.event_name != 'pull_request' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.workflow == 'true' }}
+      run-boundary: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
+      boundary-command: 'CGO_ENABLED=0 go build ./... && go test -count=1 -run "TestNoCoreModuleImports|TestGAEshuPins|TestNoDatabaseDriverImports|TestDirectoryCap40NonTestGoFiles|TestFileCap500Lines" .'
+      run-govulncheck: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.workflow == 'true' }}
+      run-gosec: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
+      gosec-fail-on-findings: true
+      run-actionlint: ${{ github.event_name != 'pull_request' || needs.changes.outputs.workflow == 'true' }}
+      golangci-lint-version: v2.13.0
+      gosec-version: v2.30.0
+      test-timeout: '9m'
+      race-test-timeout: '20m'
+
+  apk-floors:
+    name: apk-floors
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.image == 'true' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.workflow == 'true' || needs.changes.outputs.misc == 'true')
+    needs: [changes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify apk floors (seed image)
+        run: bash scripts/verify-apk-floors.sh --dockerfile Dockerfile
+      - name: Verify apk floors (transcription image)
+        run: bash scripts/verify-apk-floors.sh --dockerfile docker/satellites/transcription/Dockerfile
+
+  media-transcript-sandbox:
+    name: media-transcript-sandbox
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.image == 'true' || needs.changes.outputs.workflow == 'true' || needs.changes.outputs.misc == 'true')
+    needs: [changes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Run media transcript sandbox proof
+        run: bash scripts/verify-media-transcript-sandbox.sh
+
+  seed-image-proof:
+    name: seed-image-proof
+    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.image == 'true' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.workflow == 'true' || needs.changes.outputs.misc == 'true')
+    needs: [changes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Parse amd64 satellite pins
+        id: pins
+        run: |
+          python3 - <<'EOF'
+          import json
+          with open("specs/satellite-pins/transcription.amd64.json") as fh:
+              pins = json.load(fh)
+          with open(__import__("os").environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"binary={pins['binary']['sha256']}\n")
+              out.write(f"libs={pins['libraries_set_sha256']}\n")
+              out.write(f"model={pins['model']['sha256']}\n")
+              out.write(f"version={pins['engine']['version']}\n")
+          EOF
+      - name: Build seed image (linux/amd64)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: eshu-collector-media-import:ci
+          build-args: |
+            EXPECT_BINARY_SHA256=${{ steps.pins.outputs.binary }}
+            EXPECT_LIBS_SHA256=${{ steps.pins.outputs.libs }}
+            EXPECT_MODEL_SHA256=${{ steps.pins.outputs.model }}
+            EXPECT_ENGINE_VERSION=${{ steps.pins.outputs.version }}
+      - name: Verify seed image contract surface
+        run: |
+          set -euo pipefail
+          docker run --rm --network none eshu-collector-media-import:ci --version
+          user="$(docker image inspect -f '{{.Config.User}}' eshu-collector-media-import:ci)"
+          [ "$user" = "65532:65532" ] || { echo "USER=$user, want 65532:65532" >&2; exit 1; }
+          docker run --rm --network none --entrypoint /bin/sh eshu-collector-media-import:ci -c '
+            test -x /usr/local/bin/collector
+            test -x /collector
+            test -x /usr/local/bin/eshu-collector-media-import
+            test -r /manifest.yaml
+          '
+          seed="$RUNNER_TEMP/seed"; mkdir -p "$seed" && chmod 777 "$seed"
+          ref="ghcr.io/eshu-hq/eshu-collector-media-import@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+          docker run --rm --network none -v "$seed:/seed" eshu-collector-media-import:ci seed --dest /seed --image-ref "$ref"
+          test -x "$seed/collector"
+          test -s "$seed/manifest.yaml"
+
+  ci-complete:
+    name: ci-complete
+    needs: [changes, go-ci, apk-floors, media-transcript-sandbox, seed-image-proof]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Aggregate lane results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import sys
+          needs = json.loads(os.environ['NEEDS'])
+          for name in sorted(needs):
+              print(f"{name}: {needs[name].get('result')}")
+          bad = {k: v.get('result') for k, v in needs.items()
+                 if v.get('result') not in ('success', 'skipped')}
+          if bad:
+              print(f'ci-complete: failing lanes: {bad}')
+              sys.exit(1)
+          print('ci-complete: every lane succeeded or was legitimately skipped')
+          EOF
+
+  notify:
+    name: notify
+    needs: [go-ci]
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: File tracking issue on scheduled findings
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title='weekly sweep findings (govulncheck/gosec)'
+          num=$(gh issue list --search "$title in:title" --state open --json number --jq '.[0].number // empty')
+          body="Weekly sweep failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ -z "$num" ]; then
+            gh issue create --title "$title" --body "$body"
+          else
+            gh issue comment "$num" --body "$body"
+          fi
