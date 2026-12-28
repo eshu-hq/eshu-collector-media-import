@@ -12,9 +12,8 @@
 # docker/satellites/transcription/Dockerfile exactly, so a same-toolchain
 # rebuild converges on the same engine bytes the satellite gate proves.
 #
-# Build from the repository root (classic builder compatible: no BuildKit-only
-# syntax such as COPY --chmod or ADD --checksum; permissions are set with
-# RUN chmod). All four digest args are required; an empty one fails closed:
+# Build from the repository root. All four digest args are required;
+# an empty one fails closed:
 #   docker build -f Dockerfile \
 #     --build-arg EXPECT_BINARY_SHA256=<binary.sha256> \
 #     --build-arg EXPECT_LIBS_SHA256=<libraries_set_sha256> \
@@ -28,10 +27,8 @@
 #
 # The image runs one-shot per host claim under the satellite sandbox
 # profile (no network, read-only root, dropped capabilities, non-root user,
-# memory/PID caps); see docker/satellites/README.md.
+# memory/PID caps).
 
-ARG ESHU_ALPINE_IMAGE=alpine:3.21@sha256:48b0309ca019d89d40f670aa1bc06e426dc0931948452e8491e3d65087abc07d
-ARG ESHU_GO_IMAGE=golang:1.26.12-alpine@sha256:e48d0fb2a2d1aa6959b08cc4424ac6ec0f166af3812b6beec13b56dfc401c674
 ARG WHISPER_CPP_TAG=v1.9.5
 ARG WHISPER_CPP_COMMIT=d1be6fde11ac6e0407606b4e42fe72d34add8037
 # The ggml model is architecture independent, so its digest is a safe
@@ -41,7 +38,7 @@ ARG WHISPER_MODEL_REVISION=5359861c739e955e79d9a303bcbc70fb988958b1
 
 # whisper: builds whisper-cli from the pinned tag and fails unless HEAD
 # equals the pinned commit (same provenance check as the satellite proof).
-FROM ${ESHU_ALPINE_IMAGE} AS whisper
+FROM alpine:3.21@sha256:48b0309ca019d89d40f670aa1bc06e426dc0931948452e8491e3d65087abc07d AS whisper
 ARG WHISPER_CPP_TAG
 ARG WHISPER_CPP_COMMIT
 RUN apk add --no-cache build-base=0.5-r3 cmake=3.31.1-r0 git=2.47.3-r0
@@ -54,9 +51,8 @@ RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
     && install -D -m 0555 /build/bin/whisper-cli /out/whisper-cli
 
 # model: fetches ggml-base.en.bin at the pinned Hugging Face revision and
-# verifies its sha256 at build time (curl pipe instead of the BuildKit-only
-# ADD --checksum so the classic builder stays supported).
-FROM ${ESHU_ALPINE_IMAGE} AS model
+# verifies its sha256 at build time.
+FROM alpine:3.21@sha256:48b0309ca019d89d40f670aa1bc06e426dc0931948452e8491e3d65087abc07d AS model
 ARG WHISPER_MODEL_SHA256
 ARG WHISPER_MODEL_REVISION
 RUN apk add --no-cache curl \
@@ -78,7 +74,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -trimpath -buildvcs=f
 
 # Seed runtime: the satellite layout plus the seed contract surface. This stage MUST stay
 # last: a plain `docker build -f` resolves to the last stage.
-FROM ${ESHU_ALPINE_IMAGE} AS runtime
+FROM alpine:3.21@sha256:48b0309ca019d89d40f670aa1bc06e426dc0931948452e8491e3d65087abc07d AS runtime
 ARG EXPECT_BINARY_SHA256
 ARG EXPECT_LIBS_SHA256
 ARG EXPECT_MODEL_SHA256
@@ -116,9 +112,9 @@ RUN set -eu; \
     want="whisper.cpp version: ${EXPECT_ENGINE_VERSION#v}"; \
     [ "${reported#"$want"}" != "${reported}" ] || { echo "GATE FAIL: binary reports '${reported}', want prefix '${want}'" >&2; exit 1; }; \
     got="$(sha256sum /opt/whisper/bin/whisper-cli | awk '{print $1}')"; \
-    [ "${got}" = "${EXPECT_BINARY_SHA256}" ] || { echo "GATE FAIL: whisper-cli sha256:${got} != pinned ${EXPECT_BINARY_SHA256}; the binary is toolchain-dependent, re-record the reference (see docker/satellites/README.md)" >&2; exit 1; }; \
+    [ "${got}" = "${EXPECT_BINARY_SHA256}" ] || { echo "GATE FAIL: whisper-cli sha256:${got} != pinned ${EXPECT_BINARY_SHA256}; the binary is toolchain-dependent, re-record the reference in specs/satellite-pins" >&2; exit 1; }; \
     got="$(sha256sum /opt/whisper/models/ggml-base.en.bin | awk '{print $1}')"; \
-    [ "${got}" = "${EXPECT_MODEL_SHA256}" ] || { echo "GATE FAIL: ggml-base.en.bin sha256:${got} != pinned ${EXPECT_MODEL_SHA256}; re-record specs/satellite-pins (see docker/satellites/README.md)" >&2; exit 1; }; \
+    [ "${got}" = "${EXPECT_MODEL_SHA256}" ] || { echo "GATE FAIL: ggml-base.en.bin sha256:${got} != pinned ${EXPECT_MODEL_SHA256}; re-record specs/satellite-pins" >&2; exit 1; }; \
     linked="$(ldd /opt/whisper/bin/whisper-cli | awk '{ if ($2 == "=>") print $3; else print $1 }' | xargs -n1 readlink -f | LC_ALL=C sort -u)"; \
     [ -n "${linked}" ] || { echo "GATE FAIL: ldd resolved no libraries for /opt/whisper/bin/whisper-cli" >&2; exit 1; }; \
     extra="$(apk info -L libssl3 libcrypto3 zlib 2>/dev/null | grep -E '\.so(\.[0-9]+)*$' | xargs -n1 readlink -f | LC_ALL=C sort -u)"; \
@@ -126,7 +122,7 @@ RUN set -eu; \
     libs="$(printf '%s\n%s\n' "${linked}" "${extra}" | LC_ALL=C sort -u | xargs sha256sum | awk '{print $2" "$1}' | LC_ALL=C sort)"; \
     printf 'pinned runtime libraries:\n%s\n' "${libs}"; \
     got="$(printf '%s\n' "${libs}" | sha256sum | awk '{print $1}')"; \
-    [ "${got}" = "${EXPECT_LIBS_SHA256}" ] || { echo "GATE FAIL: library set sha256:${got} != pinned ${EXPECT_LIBS_SHA256}; re-record specs/satellite-pins (see docker/satellites/README.md)" >&2; exit 1; }; \
+    [ "${got}" = "${EXPECT_LIBS_SHA256}" ] || { echo "GATE FAIL: library set sha256:${got} != pinned ${EXPECT_LIBS_SHA256}; re-record specs/satellite-pins" >&2; exit 1; }; \
     echo "GATE PASS: transcription seed pins hold (binary, ${EXPECT_ENGINE_VERSION}, model, $(printf '%s\n' "${libs}" | wc -l) libraries)"; \
     test -x /usr/local/bin/collector || { echo "GATE FAIL: /usr/local/bin/collector is not executable" >&2; exit 1; }; \
     test -r /manifest.yaml || { echo "GATE FAIL: /manifest.yaml is not readable" >&2; exit 1; }; \

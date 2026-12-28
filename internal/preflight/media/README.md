@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`collector/preflight/media` classifies audio and video documentation sources
+`internal/preflight/media` classifies audio and video documentation sources
 before any transcript extractor reads audio samples, video frames, subtitles,
 speaker labels, or transcript text. It gives future documentation collectors a
 metadata-only guard for resource limits, malformed media, unsupported codecs,
@@ -57,11 +57,9 @@ outcomes, elapsed time, skipped external references, metadata redaction, and
 resource outcomes through collector telemetry before enabling transcription
 ingestion.
 
-Performance check: `go test ./internal/preflight/media
--count=1` proves media preflight is bounded by source bytes, duration limits,
-and metadata-only classification. `go test ./internal/collector/repo/git -run
-'Media|DocumentationDefaultOff' -count=1` proves media formats remain outside
-documentation extraction by default.
+Performance check: `go test ./internal/preflight/media -count=1` proves
+media preflight is bounded by source bytes, duration limits, and
+metadata-only classification.
 
 This package emits no facts, metrics, spans,
 logs, status rows, or graph writes. Future transcription wiring must add
@@ -91,5 +89,5 @@ slice enables them.
 
 ## Related docs
 
--
-- `docs/public/reference/local-testing.md`
+- `internal/media/README.md`
+- `internal/media/whispercpp/README.md`

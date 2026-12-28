@@ -149,7 +149,8 @@ func serveStdioClaim(
 		grantHome = strings.TrimSpace(getenv(componentHomeEnv))
 	}
 	grants := liveProducerGrants(grantHome)
-	if err := manifest.ValidateWithGrants(grants); err != nil {
+	now := time.Now().UTC()
+	if err := manifest.ValidateWithGrantsAt(grants, now); err != nil {
 		return denyStdioClaim(stdout, validator, request, logger, fmt.Errorf("media-import activation denied: %w", err))
 	}
 	src, err := openSource(cfg, logger)
@@ -161,7 +162,6 @@ func serveStdioClaim(
 	if err != nil {
 		return err
 	}
-	now := time.Now().UTC()
 	for _, envelopes := range capture.facts {
 		for _, envelope := range envelopes {
 			allowed, _ := componentgrant.EvaluateEmission(

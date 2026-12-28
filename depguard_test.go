@@ -259,7 +259,7 @@ func TestGAEshuPins(t *testing.T) {
 			}
 		}
 		if eshuCount < 3 {
-			t.Fatalf("checked %d github.com/eshu-hq/eshu-* requires in go.mod, want >= 5", eshuCount)
+			t.Fatalf("checked %d github.com/eshu-hq/eshu-* requires in go.mod, want >= 3", eshuCount)
 		}
 	})
 }

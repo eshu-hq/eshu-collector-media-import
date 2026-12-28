@@ -179,7 +179,7 @@ tab="$(printf '\t')"
 : >"${work}/unmatched.txt"
 while IFS= read -r run_line; do
 	rest="${run_line#*apk add}"
-	rest="${rest#*apk${tab}add}"
+	rest="${rest#*apk"${tab}"add}"
 	set -f
 	for token in ${rest}; do
 		token="${token//\"/}"

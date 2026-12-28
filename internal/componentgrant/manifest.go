@@ -204,6 +204,16 @@ func (a Artifact) Validate() error {
 	if strings.TrimSpace(a.Image) == "" {
 		return fmt.Errorf("artifact image is required")
 	}
+	if strings.Count(a.Image, "@") != 1 || strings.ContainsAny(a.Image, " \t\r\n") {
+		return fmt.Errorf(
+			"artifact image must be digest pinned with sha256 and 64 hex characters",
+		)
+	}
+	if repo, _, _ := strings.Cut(a.Image, "@"); strings.TrimSpace(repo) == "" {
+		return fmt.Errorf(
+			"artifact image must be digest pinned with sha256 and 64 hex characters",
+		)
+	}
 	if !artifactDigestPattern.MatchString(a.Image) {
 		return fmt.Errorf(
 			"artifact image must be digest pinned with sha256 and 64 hex characters",

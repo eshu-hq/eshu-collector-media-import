@@ -3,7 +3,7 @@
 ## Purpose
 
 `whispercpp` is the local speech-to-text backend behind the
-`document/media` `Engine` contract (gate 2). It runs a
+`internal/media` `Engine` contract (gate 2). It runs a
 whisper.cpp `whisper-cli` binary, built from a pinned source tag and
 digest-verified at construction, out of process with a sha256-pinned ggml
 model, and returns timed transcript segments. `media.Extract` then redacts and emits
@@ -354,21 +354,14 @@ picked up automatically from `ESHU_WHISPERCPP_RECORDED_DIR` when the
 mic/human session lands (BLOCKER; never substitute espeak output
 and call it recorded speech). The canary safety invariant is
 gate-blocking at every level: a canary-bearing transcript that reaches the
-facts fails the run. Measured rows land in
-`testdata/accuracy/ocr-media-wer-baseline.json` via
-`scripts/refresh-ocr-media-wer-baseline.sh`, which updates measured fields
-only — thresholds are separate reviewed edits.
+facts fails the run. Thresholds are separate reviewed edits.
 
 ## Packaging
 
-The pinned binary and model are not in any runtime image yet. The proof
-Dockerfile shows the build recipe. Adding them to the Eshu runtime image
-would ship about 150 MB of model plus a C++ binary in every service image,
-for a capability with no wired caller. It would also need the
-`runtime-image-tools` gate (`scripts/verify-runtime-image-tools.sh`) to list
-`whisper-cli` once a Go runtime execs it. That decision belongs with the
-caller lane, which will likely prefer a dedicated transcription image or
-the `eshu-ingester` satellite.
+The pinned binary and model ship in this repository's seed image
+(`Dockerfile`) and transcription satellite image
+(`docker/satellites/transcription/Dockerfile`); the proof Dockerfile under
+`scripts/lib/media-transcript-sandbox/` shows the sandbox build recipe.
 
 ## Gotchas / invariants
 
@@ -383,5 +376,4 @@ the `eshu-ingester` satellite.
 ## Related docs
 
 - `internal/media/README.md`
--
-- `docs/public/reference/telemetry/metrics-ingestion-collectors.md`
+- `internal/preflight/media/README.md`

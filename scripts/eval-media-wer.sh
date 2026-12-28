@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # eval-media-wer.sh — WER accuracy eval for the whisper.cpp media transcript
-# engine (#10073, plan /tmp/eshu-8879-accuracy-eval-plan.md).
+# engine (#10073).
 #
 # Thin layer over scripts/verify-media-transcript-sandbox.sh: it runs the
 # same pinned proof (same Dockerfile, same model digest, same --network

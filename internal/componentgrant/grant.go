@@ -76,8 +76,9 @@ func GovernedSchemaVersion(kind string) (string, bool) {
 }
 
 // EvaluateEmission reports whether grants authorize one emitted fact.
-// Only the two governed kinds can be authorized; any other kind is denied
-// (governed reports whether the kind is in the closed governed set).
+// Only the two governed kinds can be authorized, only at their governed
+// schema versions; any other kind or version fails closed
+// (allowed=false, governed=true).
 func EvaluateEmission(
 	grants []ProducerGrant,
 	producerID, version, kind, schemaVersion string,
@@ -85,8 +86,9 @@ func EvaluateEmission(
 	now time.Time,
 ) (allowed, governed bool) {
 	trimmed := strings.TrimSpace(kind)
-	if _, ok := GovernedSchemaVersion(trimmed); !ok {
-		return false, false
+	governedVersion, ok := GovernedSchemaVersion(trimmed)
+	if !ok || schemaVersion != governedVersion {
+		return false, true
 	}
 	covered := grantedKinds(producerID, version, scopes, grants, now)
 	for _, coveredVersion := range covered[trimmed] {

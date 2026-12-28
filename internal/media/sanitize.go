@@ -28,7 +28,7 @@ const valueWindowSegments = 2
 const valueWindowBackSegments = 2
 
 // legacyKeywords are the substring keywords the rule started with (#9786).
-// They stay the whole rule for source identities and mention hints, which are
+// They stay the whole rule for source identities, which are
 // labels such as "token-service", not speech. A transcript segment also gets the
 // spoken forms in spoken_keyword.go.
 var legacyKeywords = []string{
@@ -43,8 +43,8 @@ var (
 	windowsPathPattern = regexp.MustCompile(`(?i)\b[a-z]:\\[^\s]+`)
 )
 
-// containsSensitiveMarker is the label rule for source identities and mention
-// hints: a legacy keyword or a value pattern. It does not fold spoken forms, so
+// containsSensitiveMarker is the label rule for source identities:
+// a legacy keyword or a value pattern. It does not fold spoken forms, so
 // a name such as "token-service" or "pin-assignments.wav" stays readable.
 func containsSensitiveMarker(text string) bool {
 	return containsLegacyKeyword(text) || containsSensitiveValuePattern(text)

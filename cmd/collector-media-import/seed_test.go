@@ -96,6 +96,8 @@ func TestSeedRejectsNonDigestRef(t *testing.T) {
 		"@sha256:" + strings.Repeat("0", 64),
 		"ghcr.io/eshu-hq/eshu-collector-media-import@sha512:" + strings.Repeat("0", 128),
 		"ghcr.io/eshu-hq/eshu-collector-document-import@sha256:" + strings.Repeat("0", 64),
+		"ghcr.io/eshu-hq/eshu-collector-media-import@evil.registry/attacker/img@sha256:" + strings.Repeat("0", 64),
+		"@sha256:" + strings.Repeat("a", 64),
 	} {
 		self := filepath.Join(t.TempDir(), "collector-fixture")
 		if err := os.WriteFile(self, []byte("fake-collector-binary"), 0o755); err != nil {

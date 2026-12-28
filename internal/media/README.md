@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`collector/document/media` turns reviewed local transcript output for media
+`internal/media` turns reviewed local transcript output for media
 documentation artifacts into source-neutral documentation document and section
 facts. It exists so audio/video transcript facts can be tested and read back
 without enabling a hosted collector path or treating spoken text as operational
@@ -105,8 +105,7 @@ introduces it, so `Extract` does not judge segments only one at a time.
   of `valueWindowSegments` (2) segments.
   Those segments persist as `[redacted]`, with the same `redacted`,
   `redaction_class`, and warning metadata as a marker segment.
-- The window also reaches back (ruled in
-  ). A speech
+- The window also reaches back. A speech
   engine can put a value ahead of its label as well as behind it ("swordfish.",
   then "is the password"), and the pinned `base.en` produced a value two
   lettered segments before its keyword ("swordfish" | "right it out" | "that is
@@ -223,15 +222,12 @@ rule is deliberate:
 bread" withhold the next two segments and the two before, which shows in section
 metadata, while a client secret that stays in clear text cannot be taken back.
 
-The OCR twin in `document/ocr` has its own rule. Its README
-holds the table of differences between the two.
-
 Source names and document IDs keep the original substring list,
 because they are labels such as `token-service` and `pin-assignments.wav`, not
 speech. Only a transcript segment gets the folded rules.
 
-Measured cost, on 206,995 sentences of four or more words from this
-repository's `docs/public` and `docs/internal` Markdown, split with the regular
+Measured cost, on 206,995 sentences of four or more words from the core
+repository's documentation Markdown (measured pre-extraction), split with the regular
 expression `[.!?]\s+` after dropping code fences, table rows, headings, and
 HTML lines: the original list hit 290 sentences (0.14%); the folded rules hit
 4,181 (2.02%). The added hits came from `token` 1,214, `credential` 1,015,
@@ -249,8 +245,8 @@ the project's own security-heavy documentation, so it is a rough guide, not a
 bound for any other speech. Each hit also withholds the next two segments with
 a letter or digit, and since the two before it.
 
-Cost of the look-back, measured on `docs/public` and `docs/internal` at
-`origin/main` `0e4aafe77e` with a throwaway test that treated each file as one
+Cost of the look-back, measured on the core repository's documentation
+Markdown at core `0e4aafe77e` (pre-extraction) with a throwaway test that treated each file as one
 transcript of consecutive sentences (four or more words, split on `[.!?]\s+`
 after dropping code fences, table rows, headings, and HTML lines; 201,226
 sentences, so the count differs from the figure above and every number here is
@@ -342,7 +338,5 @@ Known limits:
 
 ## Related docs
 
--
-- `docs/public/reference/pagerduty-evidence.md`
 - `internal/preflight/media/README.md`
-- `docs/public/reference/local-testing.md`
+- `internal/media/whispercpp/README.md`

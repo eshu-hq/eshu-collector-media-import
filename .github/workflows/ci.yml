@@ -85,7 +85,7 @@ jobs:
 
   go-ci:
     name: go-ci
-    if: always()
+    if: ${{ !cancelled() && (needs.changes.result == 'success' || needs.changes.result == 'skipped') }}
     needs: [changes]
     permissions:
       contents: read
@@ -113,7 +113,7 @@ jobs:
 
   apk-floors:
     name: apk-floors
-    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.image == 'true' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.workflow == 'true' || needs.changes.outputs.misc == 'true')
+    if: ${{ !cancelled() && (needs.changes.result == 'success' || needs.changes.result == 'skipped') && (github.event_name != 'pull_request' || needs.changes.outputs.image == 'true' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.workflow == 'true' || needs.changes.outputs.misc == 'true') }}
     needs: [changes]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -130,7 +130,7 @@ jobs:
 
   media-transcript-sandbox:
     name: media-transcript-sandbox
-    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.image == 'true' || needs.changes.outputs.workflow == 'true' || needs.changes.outputs.misc == 'true')
+    if: ${{ !cancelled() && (needs.changes.result == 'success' || needs.changes.result == 'skipped') && (github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.image == 'true' || needs.changes.outputs.workflow == 'true' || needs.changes.outputs.misc == 'true') }}
     needs: [changes]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -148,7 +148,7 @@ jobs:
 
   seed-image-proof:
     name: seed-image-proof
-    if: always() && (github.event_name != 'pull_request' || needs.changes.outputs.image == 'true' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.workflow == 'true' || needs.changes.outputs.misc == 'true')
+    if: ${{ !cancelled() && (needs.changes.result == 'success' || needs.changes.result == 'skipped') && (github.event_name != 'pull_request' || needs.changes.outputs.image == 'true' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.workflow == 'true' || needs.changes.outputs.misc == 'true') }}
     needs: [changes]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -199,11 +199,32 @@ jobs:
             test -x /usr/local/bin/eshu-collector-media-import
             test -r /manifest.yaml
           '
-          seed="$RUNNER_TEMP/seed"; mkdir -p "$seed" && chmod 777 "$seed"
+          vol="seed-proof-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}"
+          docker volume create "${vol}" >/dev/null
+          trap 'docker volume rm -f "${vol}" >/dev/null 2>&1 || true' EXIT
           ref="ghcr.io/eshu-hq/eshu-collector-media-import@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-          docker run --rm --network none -v "$seed:/seed" eshu-collector-media-import:ci seed --dest /seed --image-ref "$ref"
-          test -x "$seed/collector"
-          test -s "$seed/manifest.yaml"
+          docker run --rm --network none -u 0:0 -v "${vol}:/component" --entrypoint /bin/sh \
+            eshu-collector-media-import:ci -c 'chown 65532:65532 /component'
+          docker run --rm --network none -v "${vol}:/component" \
+            eshu-collector-media-import:ci seed --dest /component/out --image-ref "${ref}"
+          docker run --rm --network none -v "${vol}:/component" --entrypoint /bin/sh \
+            eshu-collector-media-import:ci -c "
+              set -eu
+              test \"\$(id -u):\$(id -g)\" = \"65532:65532\"
+              test -x /component/out/collector
+              test -s /component/out/manifest.yaml
+              grep -q '${ref}' /component/out/manifest.yaml
+              test -x /component/out/engine/bin/whisper-cli
+              test -s /component/out/engine/models/ggml-base.en.bin
+              test -s /component/out/engine/pin-manifest.yaml
+              test -s /component/out/engine/lib-path
+            "
+          from_total=$(grep -Ec '^[[:space:]]*FROM ' Dockerfile)
+          from_pinned=$(grep -Ec '^[[:space:]]*FROM (--platform=[^[:space:]]+ )?[^[:space:]]+@sha256:[0-9a-f]{64}' Dockerfile)
+          [ "${from_pinned}" -eq "${from_total}" ]
+          want_go=$(awk '/^go / {print $2}' go.mod)
+          got_go=$(grep -E -o 'golang:[0-9.]+' Dockerfile | head -1 | cut -d: -f2)
+          [ "${want_go}" = "${got_go}" ]
 
   ci-complete:
     name: ci-complete

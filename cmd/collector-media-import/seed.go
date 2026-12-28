@@ -184,13 +184,21 @@ func runSeed(dest, imageRef, selfPath, platform string, engine engineSeedPayload
 }
 
 // mediaSeedImageRepoOfRef returns the repository half of a repo@digest
-// reference, or "" when the reference has no digest separator.
+// reference, or "" when the reference is not exactly one "@" separator
+// with a non-empty, whitespace-free repository. A multi-"@" reference
+// must never resolve to this component's repo by its first segment.
 func mediaSeedImageRepoOfRef(imageRef string) string {
-	repo, _, found := strings.Cut(imageRef, "@")
-	if !found {
+	if strings.Count(imageRef, "@") != 1 {
 		return ""
 	}
-	return strings.TrimSpace(repo)
+	if strings.ContainsAny(imageRef, " \t\r\n") {
+		return ""
+	}
+	repo, _, found := strings.Cut(imageRef, "@")
+	if !found || strings.TrimSpace(repo) == "" {
+		return ""
+	}
+	return repo
 }
 
 // mediaSeedSourceImage returns the image the embedded manifest pins for

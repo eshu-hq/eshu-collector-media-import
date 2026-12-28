@@ -32,7 +32,7 @@ spec:
     adapter: process
   artifacts:
     # Local-proof content digests from the integration `docker build` of
-    # Dockerfile.seed (2026-11-06, both gates PASS per arch).
+    # Dockerfile (2026-11-06, both gates PASS per arch).
     # Promotion re-pins these entries to the pushed digests; manifest_test.go
     # binds the entries to the proven constants so a divergent fill fails.
     - platform: linux/amd64

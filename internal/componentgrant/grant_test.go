@@ -68,6 +68,38 @@ func TestEvaluateEmissionMatrix(t *testing.T) {
 	}
 }
 
+// TestGovernedVersionDeniesNonGovernedSchemaEvenWhenGrantCoversIt proves a
+// live grant covering a non-governed schema version ("9.9.9") cannot
+// authorize emission or manifest validation: the governed version gate in
+// EvaluateEmission and validateGovernedKind denies before grant coverage.
+func TestGovernedVersionDeniesNonGovernedSchemaEvenWhenGrantCoversIt(t *testing.T) {
+	t.Parallel()
+	grant := liveGrant()
+	grant.SchemaVersions = []string{"9.9.9"}
+	grants := []ProducerGrant{grant}
+	allowed, governed := EvaluateEmission(
+		grants, "dev.eshu.collector.media_import", "0.1.0",
+		"documentation_document", "9.9.9", []string{"documentation"}, testNow,
+	)
+	if allowed || !governed {
+		t.Fatalf("EvaluateEmission(9.9.9 with covering grant) = (%v,%v), want (false,true)", allowed, governed)
+	}
+	manifest := validManifest()
+	manifest.Spec.EmittedFacts[0].SchemaVersions = []string{"9.9.9"}
+	// Section grant also present so only the 9.9.9 document family can fail.
+	grants = append(grants, ProducerGrant{
+		ProducerID:     "dev.eshu.collector.media_import",
+		Version:        "0.1.0",
+		Kind:           "documentation_section",
+		SchemaVersions: []string{"1.1.0"},
+		Scope:          "documentation",
+		ExpiresAt:      testNow.Add(time.Hour),
+	})
+	if err := manifest.ValidateWithGrantsAt(grants, testNow); err == nil {
+		t.Fatal("ValidateWithGrantsAt(9.9.9 with covering grant) succeeded, want denial")
+	}
+}
+
 func writeRegistry(t *testing.T, home, body string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(home, "registry.json"), []byte(body), 0o600); err != nil {
@@ -155,6 +187,34 @@ func TestValidateWithGrantsClosedSet(t *testing.T) {
 	badArt.Spec.Artifacts[0].Image = "ghcr.io/x/y:latest"
 	if err := badArt.ValidateWithGrantsAt(grants, testNow); err == nil {
 		t.Fatal("non-digest artifact validated, want denial")
+	}
+}
+
+func TestArtifactValidateRejectsMultiAtAndEmptyRepo(t *testing.T) {
+	t.Parallel()
+	const hex64 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	for _, image := range []string{
+		"ghcr.io/eshu-hq/eshu-collector-media-import@evil.registry/attacker/img@sha256:" + hex64,
+		"@sha256:" + hex64,
+		"ghcr.io/eshu-hq/eshu-collector-media-import @sha256:" + hex64,
+	} {
+		artifact := Artifact{Platform: "linux/amd64", Image: image}
+		if err := artifact.Validate(); err == nil {
+			t.Fatalf("Artifact.Validate(%q) succeeded, want denial", image)
+		}
+		manifest := validManifest()
+		manifest.Spec.Artifacts[0].Image = image
+		grants := []ProducerGrant{liveGrant(), {
+			ProducerID:     "dev.eshu.collector.media_import",
+			Version:        "0.1.0",
+			Kind:           "documentation_section",
+			SchemaVersions: []string{"1.1.0"},
+			Scope:          "documentation",
+			ExpiresAt:      testNow.Add(time.Hour),
+		}}
+		if err := manifest.ValidateWithGrantsAt(grants, testNow); err == nil {
+			t.Fatalf("ValidateWithGrantsAt with artifact %q succeeded, want denial", image)
+		}
 	}
 }
 
