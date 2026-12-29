@@ -88,8 +88,8 @@ func stdioEnv(dir string) map[string]string {
 // scope prefix, exactly like the production opener, so the SDK contract
 // check sees the same identity the host claim names.
 func stubSource(engine *stubTranscriptEngine) openStdioSource {
-	return func(_ context.Context, cfg Config, tel stdioTelemetry) (Source, error) {
-		return newDirSource(cfg.ArtifactDir, sourceOptions{
+	return func(ctx context.Context, cfg Config, tel stdioTelemetry) (Source, error) {
+		return newDirSource(ctx, cfg.ArtifactDir, sourceOptions{
 			engine:        engine,
 			sourceSystem:  cfg.SourceSystem,
 			scopePrefix:   cfg.ScopePrefix,

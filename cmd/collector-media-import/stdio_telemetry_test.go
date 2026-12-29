@@ -200,14 +200,27 @@ func TestStdioTelemetryEndToEndProductionWiring(t *testing.T) {
 	if len(logEntries) == 0 {
 		t.Fatal("expected canonical JSON logs on stderr, got none")
 	}
+	wantClaimSpanID := claimSpan.SpanContext().SpanID().String()
 	sawTraceID := false
+	sawScannedWithTrace := false
 	for _, entry := range logEntries {
 		if entry["trace_id"] == wantTraceID {
 			sawTraceID = true
 		}
+		if entry["message"] == "media import artifacts scanned" {
+			if entry["trace_id"] == wantTraceID && entry["span_id"] == wantClaimSpanID {
+				sawScannedWithTrace = true
+			} else {
+				t.Errorf("artifacts scanned log missing active claim trace/span: got trace_id=%v span_id=%v, want trace_id=%s span_id=%s",
+					entry["trace_id"], entry["span_id"], wantTraceID, wantClaimSpanID)
+			}
+		}
 	}
 	if !sawTraceID {
 		t.Fatalf("stderr canonical logs missing host trace_id %s:\n%s", wantTraceID, stderr.String())
+	}
+	if !sawScannedWithTrace {
+		t.Fatalf("stderr canonical logs missing trace-correlated 'media import artifacts scanned' entry:\n%s", stderr.String())
 	}
 	for _, canary := range []string{"CANARY_DIR_SEGMENT_77", "hunter2-secret-value"} {
 		if strings.Contains(stderr.String(), canary) {

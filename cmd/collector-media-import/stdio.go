@@ -83,8 +83,14 @@ func runSDKStdio(ctx context.Context, stdin io.Reader, stdout io.Writer) error {
 // invocation and fails closed instead of serving under surprising flags.
 func runSDKStdioCommand(ctx context.Context, args []string) error {
 	silenceOTELGlobals()
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	for _, arg := range args {
 		if arg != sdkStdioFlag {
+			fallbackStdioLogger(os.Stderr).WarnContext(ctx, "sdk-stdio arguments rejected",
+				slog.String("reason", closedClaimFailureReason(claimReasonRequestInvalid)),
+			)
 			return errors.New("collector --sdk-stdio takes no other arguments")
 		}
 	}
@@ -98,7 +104,7 @@ func openProductionSource(ctx context.Context, cfg Config, tel stdioTelemetry) (
 	if err != nil {
 		return nil, err
 	}
-	return newDirSource(cfg.ArtifactDir, sourceOptions{
+	return newDirSource(ctx, cfg.ArtifactDir, sourceOptions{
 		engine:        engine,
 		sourceSystem:  cfg.SourceSystem,
 		scopePrefix:   cfg.ScopePrefix,
@@ -206,12 +212,18 @@ func serveStdioClaimWithOptions(
 	if err != nil {
 		failureReason = claimReasonManifestInvalid
 		claimInst.record(context.WithoutCancel(claimCtx), claimOutcomeFailed, time.Since(claimStart))
+		rt.Logger.WarnContext(claimCtx, "sdk-stdio manifest invalid",
+			slog.String("reason", closedClaimFailureReason(failureReason)),
+		)
 		return errors.New("sdk-stdio decodes embedded manifest failed")
 	}
 	contract, err := sdkContractForManifest(manifest)
 	if err != nil {
 		failureReason = claimReasonManifestInvalid
 		claimInst.record(context.WithoutCancel(claimCtx), claimOutcomeFailed, time.Since(claimStart))
+		rt.Logger.WarnContext(claimCtx, "sdk-stdio manifest contract invalid",
+			slog.String("reason", closedClaimFailureReason(failureReason)),
+		)
 		return errors.New("sdk-stdio manifest contract invalid")
 	}
 	validator := sdkcollector.NewValidator(contract)
@@ -371,12 +383,27 @@ func denyStdioClaim(
 	}
 	staged, err := stageStdioResultWithinBudget(context.WithoutCancel(ctx), &result, maxResultBytes, logger)
 	if err != nil {
+		if logger != nil {
+			logger.WarnContext(context.WithoutCancel(ctx), "sdk-stdio denial result exceeds byte budget",
+				slog.String("reason", closedClaimFailureReason(claimReasonResultOverBudget)),
+			)
+		}
 		return err
 	}
 	if _, err := validator.ValidateResult(result); err != nil {
+		if logger != nil {
+			logger.WarnContext(context.WithoutCancel(ctx), "sdk-stdio denial result validation failed",
+				slog.String("reason", closedClaimFailureReason(claimReasonResultInvalid)),
+			)
+		}
 		return errors.New("sdk-stdio denial fails SDK validation")
 	}
 	if _, err := stdout.Write(staged); err != nil {
+		if logger != nil {
+			logger.WarnContext(context.WithoutCancel(ctx), "sdk-stdio denial result write failed",
+				slog.String("reason", closedClaimFailureReason(claimReasonEncodeFailed)),
+			)
+		}
 		return errors.New("write denial claim result failed")
 	}
 	return nil

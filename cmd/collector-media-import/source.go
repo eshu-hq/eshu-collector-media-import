@@ -119,7 +119,7 @@ var _ Source = (*dirSource)(nil)
 
 // newDirSource scans the artifact directory and fails closed when it cannot
 // be listed. An empty directory drains to zero generations without an error.
-func newDirSource(dir string, options sourceOptions, logger *slog.Logger) (*dirSource, error) {
+func newDirSource(ctx context.Context, dir string, options sourceOptions, logger *slog.Logger) (*dirSource, error) {
 	if options.engine == nil {
 		return nil, fmt.Errorf("media import source requires a transcript extractor")
 	}
@@ -130,7 +130,7 @@ func newDirSource(dir string, options sourceOptions, logger *slog.Logger) (*dirS
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
 	}
-	logger.Info("media import artifacts scanned",
+	logger.InfoContext(ctx, "media import artifacts scanned",
 		"artifacts", len(report.artifacts),
 		"skipped_irregular", report.skippedIrregular,
 		"skipped_oversize", report.skippedOversize,
