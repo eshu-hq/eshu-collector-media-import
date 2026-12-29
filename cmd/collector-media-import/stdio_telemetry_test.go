@@ -10,7 +10,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -29,8 +28,11 @@ func writeFakeWhisperFixture(t *testing.T, scriptBody string) (binPath, binSHA, 
 	dir := t.TempDir()
 	binPath = filepath.Join(dir, "whisper-cli")
 	binBytes := []byte(scriptBody)
-	if err := os.WriteFile(binPath, binBytes, 0o700); err != nil { // #nosec G306 -- executable fake engine fixture in t.TempDir.
+	if err := os.WriteFile(binPath, binBytes, 0o600); err != nil {
 		t.Fatalf("write fake whisper-cli: %v", err)
+	}
+	if err := os.Chmod(binPath, 0o700); err != nil {
+		t.Fatalf("chmod fake whisper-cli: %v", err)
 	}
 	modelPath = filepath.Join(dir, "ggml-base.en.bin")
 	modelBytes := []byte("fake-ggml-model-bytes")
@@ -75,11 +77,7 @@ func findSpanByName(spans []sdktrace.ReadOnlySpan, name string) (sdktrace.ReadOn
 func TestStdioTelemetryEndToEndProductionWiring(t *testing.T) {
 	t.Parallel()
 
-	catPath, err := exec.LookPath("cat")
-	if err != nil {
-		t.Skip("cat binary unavailable for fake whisper-cli fixture")
-	}
-	script := "#!/bin/sh\n" + catPath + " >/dev/null\n" +
+	script := "#!/bin/sh\n" +
 		`printf '%s' '{"result":{"language":"en"},"transcription":[{"offsets":{"from":0,"to":1200},"text":" Restart the payments worker."},{"offsets":{"from":1200,"to":2400},"text":" My password is hunter2-secret-value."},{"offsets":{"from":2400,"to":3000},"text":" [BLANK_AUDIO]"}]}'` + "\n"
 	binPath, binSHA, modelPath, modelSHA := writeFakeWhisperFixture(t, script)
 
@@ -108,7 +106,7 @@ func TestStdioTelemetryEndToEndProductionWiring(t *testing.T) {
 
 	recorder := tracetest.NewSpanRecorder()
 	var stdout, stderr bytes.Buffer
-	err = serveStdioClaimWithOptions(
+	err := serveStdioClaimWithOptions(
 		context.Background(),
 		bytes.NewReader(reqBytes),
 		&stdout,

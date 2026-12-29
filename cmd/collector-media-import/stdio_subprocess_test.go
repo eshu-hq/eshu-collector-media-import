@@ -21,7 +21,7 @@ import (
 func buildCollectorBinary(t *testing.T) string {
 	t.Helper()
 	binPath := filepath.Join(t.TempDir(), "collector-media-import")
-	cmd := exec.Command("go", "build", "-o", binPath, ".") // #nosec G204 -- fixed go build invocation for test binary in t.TempDir.
+	cmd := exec.Command("go", "build", "-o", binPath, ".")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("build collector binary: %v\n%s", err, string(out))
@@ -175,7 +175,7 @@ func TestSDKStdioSubprocessFailureStderrStrictlyCanonicalJSON(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
 
-			cmd := exec.CommandContext(ctx, binPath, tc.args...) // #nosec G204 -- binPath built by this test in t.TempDir.
+			cmd := exec.CommandContext(ctx, binPath, tc.args...)
 			cmd.Stdin = bytes.NewReader(tc.stdin)
 			cmd.Env = minimalSubprocessEnv(tc.env)
 
