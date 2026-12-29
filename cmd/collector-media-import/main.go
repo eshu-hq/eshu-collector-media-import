@@ -37,8 +37,10 @@ func main() {
 	}
 
 	if isSDKStdio(args) {
+		// --sdk-stdio emits strictly canonical JSON logs on stderr via
+		// rt.Logger (or the canonical fallback JSON logger before bootstrap),
+		// so never append a plain-text exit line here.
 		if err := runSDKStdioCommand(context.Background(), args); err != nil {
-			_, _ = fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 		return

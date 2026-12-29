@@ -153,7 +153,7 @@ func testSourceOptions(engine extractor) sourceOptions {
 
 func drain(t *testing.T, dir string, engine extractor, committer *fakeCommitter) (int, int) {
 	t.Helper()
-	src, err := newDirSource(dir, testSourceOptions(engine), slog.Default())
+	src, err := newDirSource(context.Background(), dir, testSourceOptions(engine), slog.Default())
 	if err != nil {
 		t.Fatalf("newDirSource: %v", err)
 	}
@@ -170,6 +170,7 @@ func TestSourceMissingDirFailsClosed(t *testing.T) {
 	t.Parallel()
 
 	if _, err := newDirSource(
+		context.Background(),
 		filepath.Join(t.TempDir(), "does-not-exist"),
 		testSourceOptions(&stubTranscriptEngine{}),
 		slog.Default(),
@@ -322,7 +323,7 @@ func TestSourceSkipsOversize(t *testing.T) {
 	writeArtifact(t, dir, "big.wav", big)
 	opts := testSourceOptions(&stubTranscriptEngine{})
 	opts.maxInputBytes = 64
-	src, err := newDirSource(dir, opts, slog.Default())
+	src, err := newDirSource(context.Background(), dir, opts, slog.Default())
 	if err != nil {
 		t.Fatalf("newDirSource: %v", err)
 	}
@@ -362,7 +363,7 @@ func TestSourceCancelledContextCommitsNothing(t *testing.T) {
 
 	dir := t.TempDir()
 	writeArtifact(t, dir, "a.wav", encodeWAV(t))
-	src, err := newDirSource(dir, testSourceOptions(&stubTranscriptEngine{}), slog.Default())
+	src, err := newDirSource(context.Background(), dir, testSourceOptions(&stubTranscriptEngine{}), slog.Default())
 	if err != nil {
 		t.Fatalf("newDirSource: %v", err)
 	}
@@ -442,7 +443,7 @@ func TestSourceRespectsArtifactCap(t *testing.T) {
 	opts := testSourceOptions(&stubTranscriptEngine{result: benignResult()})
 	opts.maxArtifacts = 1
 	engine := opts.engine.(*stubTranscriptEngine)
-	src, err := newDirSource(dir, opts, slog.Default())
+	src, err := newDirSource(context.Background(), dir, opts, slog.Default())
 	if err != nil {
 		t.Fatalf("newDirSource: %v", err)
 	}
@@ -467,7 +468,7 @@ func TestSourceRejectsChangedBytes(t *testing.T) {
 	dir := t.TempDir()
 	writeArtifact(t, dir, "a.wav", encodeWAV(t))
 	engine := &stubTranscriptEngine{result: benignResult()}
-	src, err := newDirSource(dir, testSourceOptions(engine), slog.Default())
+	src, err := newDirSource(context.Background(), dir, testSourceOptions(engine), slog.Default())
 	if err != nil {
 		t.Fatalf("newDirSource: %v", err)
 	}
