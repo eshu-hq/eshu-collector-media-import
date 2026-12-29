@@ -7,8 +7,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -126,10 +128,9 @@ func newDirSource(dir string, options sourceOptions, logger *slog.Logger) (*dirS
 		return nil, err
 	}
 	if logger == nil {
-		logger = slog.Default()
+		logger = slog.New(slog.DiscardHandler)
 	}
 	logger.Info("media import artifacts scanned",
-		"artifact_dir", dir,
 		"artifacts", len(report.artifacts),
 		"skipped_irregular", report.skippedIrregular,
 		"skipped_oversize", report.skippedOversize,
@@ -137,6 +138,22 @@ func newDirSource(dir string, options sourceOptions, logger *slog.Logger) (*dirS
 		"skipped_over_cap", report.skippedOverCap,
 	)
 	return &dirSource{dir: dir, options: options, artifacts: report.artifacts, logger: logger}, nil
+}
+
+// sanitizePathError strips filesystem paths carried by *fs.PathError so
+// caller logs and returned errors never echo raw directory or file paths.
+func sanitizePathError(op string, err error) error {
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s: %w", op, fs.ErrNotExist)
+	}
+	if errors.Is(err, fs.ErrPermission) {
+		return fmt.Errorf("%s: %w", op, fs.ErrPermission)
+	}
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return fmt.Errorf("%s: %w", op, pathErr.Err)
+	}
+	return fmt.Errorf("%s failed", op)
 }
 
 // scanArtifactDir lists regular files in sorted order, hashing each accepted
@@ -147,7 +164,7 @@ func scanArtifactDir(dir string, maxBytes int64, maxArtifacts int) (scanReport, 
 	var report scanReport
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return scanReport{}, fmt.Errorf("list artifact dir: %w", err)
+		return scanReport{}, sanitizePathError("list artifact dir", err)
 	}
 	if maxBytes <= 0 {
 		return scanReport{}, fmt.Errorf("max input bytes must be positive")
@@ -199,7 +216,7 @@ func scanArtifactDir(dir string, maxBytes int64, maxArtifacts int) (scanReport, 
 func checkInsideDir(dir, name string) error {
 	rel, err := filepath.Rel(dir, filepath.Join(dir, name))
 	if err != nil || rel != name {
-		return fmt.Errorf("artifact name %q escapes its directory", name)
+		return errors.New("artifact name escapes its directory")
 	}
 	return nil
 }
@@ -211,19 +228,19 @@ func checkInsideDir(dir, name string) error {
 func openVerifiedRegular(path string) (*os.File, error) {
 	linkInfo, err := os.Lstat(path)
 	if err != nil {
-		return nil, fmt.Errorf("stat artifact: %w", err)
+		return nil, sanitizePathError("stat artifact", err)
 	}
 	if !linkInfo.Mode().IsRegular() {
 		return nil, nil
 	}
 	file, err := os.Open(path) // #nosec G304 -- path is Lstat-verified a regular file inside the operator-supplied artifact dir (Rel-checked, symlink rejected before open, SameFile-verified after); never request- or user-derived.
 	if err != nil {
-		return nil, fmt.Errorf("open artifact: %w", err)
+		return nil, sanitizePathError("open artifact", err)
 	}
 	openInfo, err := file.Stat()
 	if err != nil {
 		_ = file.Close()
-		return nil, fmt.Errorf("stat open artifact: %w", err)
+		return nil, sanitizePathError("stat open artifact", err)
 	}
 	if !openInfo.Mode().IsRegular() || !os.SameFile(linkInfo, openInfo) {
 		_ = file.Close()
@@ -250,7 +267,7 @@ func readVerifiedRegular(path string, maxBytes int64) (body []byte, err error) {
 	limited := io.LimitReader(file, maxBytes+1)
 	body, err = io.ReadAll(limited)
 	if err != nil {
-		return nil, fmt.Errorf("read artifact: %w", err)
+		return nil, sanitizePathError("read artifact", err)
 	}
 	return body, nil
 }
@@ -275,17 +292,17 @@ func (s *dirSource) Next(ctx context.Context) (CollectedGeneration, bool, error)
 	}
 	body, err := readVerifiedRegular(filepath.Join(s.dir, item.name), s.options.maxInputBytes)
 	if err != nil {
-		return CollectedGeneration{}, false, fmt.Errorf("re-read %q: %w", item.name, err)
+		return CollectedGeneration{}, false, fmt.Errorf("re-read artifact: %w", err)
 	}
 	if body == nil {
-		return CollectedGeneration{}, false, fmt.Errorf("artifact %q changed shape during the drain", item.name)
+		return CollectedGeneration{}, false, errors.New("artifact changed shape during the drain")
 	}
 	if hash := sha256.Sum256(body); hash != item.hash {
-		return CollectedGeneration{}, false, fmt.Errorf("artifact %q bytes changed during the drain", item.name)
+		return CollectedGeneration{}, false, errors.New("artifact bytes changed during the drain")
 	}
 	result, err := s.options.engine.Extract(ctx, s.request(item, body))
 	if err != nil {
-		return CollectedGeneration{}, false, fmt.Errorf("extract %q: %w", item.name, err)
+		return CollectedGeneration{}, false, fmt.Errorf("extract artifact: %w", err)
 	}
 	hashHex := hex.EncodeToString(item.hash[:])
 	generationID := "docmedia-" + hashHex
@@ -346,7 +363,7 @@ func drainOnce(
 	logger *slog.Logger,
 ) (generations int, envelopes int, err error) {
 	if logger == nil {
-		logger = slog.Default()
+		logger = slog.New(slog.DiscardHandler)
 	}
 	for {
 		if err := ctx.Err(); err != nil {
@@ -361,12 +378,12 @@ func drainOnce(
 		}
 		count := collected.EstimatedFactCount
 		if err := committer.CommitScopeGeneration(ctx, collected.Scope, collected.Generation, collected.Facts); err != nil {
-			return generations, envelopes, fmt.Errorf("commit generation %q: %w", collected.Generation.GenerationID, err)
+			return generations, envelopes, fmt.Errorf("commit generation: %w", err)
 		}
 		generations++
 		envelopes += count
 		if id := strings.TrimSpace(collected.Generation.GenerationID); id != "" {
-			logger.Info("media import generation committed",
+			logger.InfoContext(ctx, "media import generation committed",
 				"generation_id", id,
 				"scope_id", collected.Scope.ScopeID,
 				"envelopes", count,

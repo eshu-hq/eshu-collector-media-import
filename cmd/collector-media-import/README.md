@@ -56,7 +56,8 @@ reference, missing platform slot, or copy/digest failure.
 - `internal/docfacts` — payloads, stable IDs, SDK projection.
 - `internal/componentgrant` — manifest + producer-grant gate.
 - `runtimecontract/scope`, `runtimecontract/buildinfo`,
-  `eshu-sdk/collector` — SDK contracts.
+  `runtimecontract/telemetrycontract`, `eshu-sdk/collector`,
+  `eshu-sdk/otel` — SDK contracts and OpenTelemetry collector bootstrap.
 
 ## Configuration
 
@@ -77,10 +78,22 @@ reference, missing platform slot, or copy/digest failure.
 
 ## Telemetry
 
-Engine and extraction signals (`eshu_dp_media_transcript_*`, spans
-`media.transcript_engine.run` / `media.transcript_extract`) are emitted
-by `internal/media/whispercpp` when instruments are wired; no transcript
-text reaches logs, spans, or metrics.
+`--sdk-stdio` bootstraps OpenTelemetry via `sdkotel.BootstrapCollector`:
+
+- Extracts host W3C trace context from `Request.TraceContext` with
+  `TRACEPARENT`/`TRACESTATE` env fallback.
+- Emits `media.transcript_claim`, `media.transcript_extract`, and
+  `media.transcript_engine.run` spans (with `codes.Error` on failure paths
+  and grant denials).
+- Records `eshu_dp_media_transcript_*` claim, extraction, and engine
+  counters plus explicit-bucket seconds histograms, relayed in
+  `collector.Result.Telemetry` (dropped with a bounded canonical `WARN` if
+  attaching telemetry would exceed the 4 MiB stdout byte budget).
+- Emits canonical JSON logs on `stderr` only and never logs raw file paths,
+  OTLP credentials, hostile `protocol_version` values, or transcript text.
+
+See `docs/reference/telemetry.md` for the full metric, span, and redaction
+contract.
 
 ## Gotchas / invariants
 

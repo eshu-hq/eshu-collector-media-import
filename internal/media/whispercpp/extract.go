@@ -45,7 +45,7 @@ func (e *Engine) Extract(ctx context.Context, req docmedia.Request) (docmedia.Re
 	req.Engine = e
 	result, err := docmedia.Extract(ctx, req)
 
-	status := result.Document.SourceMetadata["transcript_status"]
+	status := closedExtractionStatus(result.Document.SourceMetadata["transcript_status"])
 	if err != nil && status != statusSkipped {
 		status = statusFailed
 	}
@@ -95,15 +95,26 @@ func (e *Engine) Extract(ctx context.Context, req docmedia.Request) (docmedia.Re
 // preflight rather than from this engine.
 const failureClassPreflight = "preflight_error"
 
-// extractFailureClass returns the engine class for an engine error and
+// extractFailureClass returns the closed engine class for an engine error and
 // preflight_error for any other media.Extract error. The engine is always set
 // before media.Extract runs, so a non-engine error comes from preflight.
 func extractFailureClass(err error) string {
 	var engineErr *Error
 	if errors.As(err, &engineErr) {
-		return string(engineErr.Class)
+		return closedEngineOutcome(string(engineErr.Class))
 	}
 	return failureClassPreflight
+}
+
+// closedExtractionStatus maps an extraction status onto the closed metric and
+// span attribute vocabulary.
+func closedExtractionStatus(status string) string {
+	switch status {
+	case statusCompleted, statusNoText, statusNoSpeech, statusSkipped, statusFailed:
+		return status
+	default:
+		return statusFailed
+	}
 }
 
 func (e *Engine) extractTracer() trace.Tracer {

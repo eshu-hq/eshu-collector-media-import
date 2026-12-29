@@ -119,6 +119,44 @@ func TestTranscribeWithoutTelemetryIsSafe(t *testing.T) {
 	}
 }
 
+func TestClosedTelemetryAllowlistsClampArbitraryInput(t *testing.T) {
+	t.Parallel()
+
+	const hostile = "/secret/path/speaker-alice?token=canary"
+	if got := closedMediaFormat(hostile); got != "other" {
+		t.Fatalf("closedMediaFormat(hostile) = %q, want other", got)
+	}
+	if got := closedMediaFormat("WAV"); got != "wav" {
+		t.Fatalf("closedMediaFormat(WAV) = %q, want wav", got)
+	}
+	if got := closedEngineOutcome(hostile); got != string(ClassEngineFailed) {
+		t.Fatalf("closedEngineOutcome(hostile) = %q, want %q", got, ClassEngineFailed)
+	}
+	if got := closedSegmentKind(hostile); got != "other" {
+		t.Fatalf("closedSegmentKind(hostile) = %q, want other", got)
+	}
+	if got := closedExtractionStatus(hostile); got != statusFailed {
+		t.Fatalf("closedExtractionStatus(hostile) = %q, want %q", got, statusFailed)
+	}
+
+	engine, h := newTelemetryEngine(t, "success", Limits{})
+	input := wavMedia(t)
+	input.Format = hostile
+	_, _ = engine.Transcribe(context.Background(), input)
+	spans := h.recorder.Ended()
+	if len(spans) != 1 {
+		t.Fatalf("spans = %d, want 1", len(spans))
+	}
+	for _, kv := range spans[0].Attributes() {
+		if strings.Contains(kv.Value.String(), "secret") || strings.Contains(kv.Value.String(), "alice") {
+			t.Fatalf("span attribute %q leaked hostile format value: %q", kv.Key, kv.Value.String())
+		}
+		if kv.Key == "media.transcript.format" && kv.Value.AsString() != "other" {
+			t.Fatalf("media.transcript.format = %q, want other", kv.Value.AsString())
+		}
+	}
+}
+
 func counterByAttr(metrics metricdata.ResourceMetrics, name, key string) map[string]int64 {
 	out := map[string]int64{}
 	for _, scope := range metrics.ScopeMetrics {

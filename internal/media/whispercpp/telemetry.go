@@ -6,6 +6,7 @@ package whispercpp
 import (
 	"context"
 	"log/slog"
+	"strings"
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
@@ -49,14 +50,14 @@ func (e *Engine) startRun(ctx context.Context, input docmedia.Media) *engineRun 
 		attribute.String("media.transcript.engine", EngineName),
 		attribute.String("media.transcript.engine_version", e.cfg.EngineVersion),
 		attribute.String("media.transcript.model_digest", e.modelDigest),
-		attribute.String("media.transcript.format", input.Format),
+		attribute.String("media.transcript.format", closedMediaFormat(input.Format)),
 	))
 	return &engineRun{engine: e, ctx: ctx, span: span, started: time.Now()}
 }
 
 // finish records the closed outcome on the span, metrics, and one log line.
 func (r *engineRun) finish(err error) {
-	outcome := outcomeOf(err)
+	outcome := closedEngineOutcome(outcomeOf(err))
 	elapsed := time.Since(r.started)
 	r.span.SetAttributes(
 		attribute.String("media.transcript.outcome", outcome),
@@ -79,11 +80,11 @@ func (r *engineRun) finish(err error) {
 		inst.MediaTranscriptEngineDuration.Record(r.ctx, elapsed.Seconds(), outcomeAttr)
 		if r.stats.segmentsKept > 0 {
 			inst.MediaTranscriptEngineSegments.Add(r.ctx, r.stats.segmentsKept,
-				metric.WithAttributes(attribute.String(MetricDimensionKind, "kept")))
+				metric.WithAttributes(attribute.String(MetricDimensionKind, closedSegmentKind("kept"))))
 		}
 		if r.stats.segmentsDropped > 0 {
 			inst.MediaTranscriptEngineSegments.Add(r.ctx, r.stats.segmentsDropped,
-				metric.WithAttributes(attribute.String(MetricDimensionKind, "non_speech_dropped")))
+				metric.WithAttributes(attribute.String(MetricDimensionKind, closedSegmentKind("non_speech_dropped"))))
 		}
 	}
 
@@ -113,4 +114,56 @@ func (r *engineRun) finish(err error) {
 		attrs = append(attrs, FailureClassAttr(outcome))
 	}
 	logger.Log(r.ctx, level, "media transcript engine run", attrs...)
+}
+
+// closedMediaFormat maps a caller-supplied format string onto a strict closed
+// allowlist so unbounded input, paths, or URLs never reach span attributes.
+func closedMediaFormat(format string) string {
+	switch strings.ToLower(strings.TrimSpace(format)) {
+	case "", "wav":
+		return "wav"
+	case "mp3":
+		return "mp3"
+	case "mp4":
+		return "mp4"
+	case "m4a":
+		return "m4a"
+	case "flac":
+		return "flac"
+	case "ogg":
+		return "ogg"
+	case "webm":
+		return "webm"
+	default:
+		return "other"
+	}
+}
+
+// closedEngineOutcome maps an engine outcome onto the closed telemetry
+// vocabulary.
+func closedEngineOutcome(outcome string) string {
+	switch outcome {
+	case outcomeCompleted,
+		string(ClassNoSpeech),
+		string(ClassTimeout),
+		string(ClassCanceled),
+		string(ClassResourceLimit),
+		string(ClassUnsupportedFormat),
+		string(ClassMalformedMedia),
+		string(ClassMalformedOutput),
+		string(ClassEngineFailed):
+		return outcome
+	default:
+		return string(ClassEngineFailed)
+	}
+}
+
+// closedSegmentKind maps a segment disposition onto its closed label set.
+func closedSegmentKind(kind string) string {
+	switch kind {
+	case "kept", "non_speech_dropped":
+		return kind
+	default:
+		return "other"
+	}
 }

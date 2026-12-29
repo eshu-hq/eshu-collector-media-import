@@ -116,8 +116,12 @@ func TestNoCoreModuleImports(t *testing.T) {
 			"github.com/eshu-hq/eshu-sdk/collector",
 			"github.com/eshu-hq/eshu-sdk/collector/stream",
 			"github.com/eshu-hq/eshu-sdk/factschema",
+			"github.com/eshu-hq/eshu-sdk/otel",
 			"github.com/eshu-hq/eshu-sdk/parsercontract/pathrule",
 			"github.com/eshu-hq/eshu-sdk/runtimecontract/scope",
+			"go.opentelemetry.io/otel",
+			"go.opentelemetry.io/otel/sdk/trace",
+			"github.com/go-logr/logr",
 		} {
 			if isForbiddenCoreModulePath(allowed) {
 				t.Errorf("isForbiddenCoreModulePath(%q) = true, want false", allowed)
@@ -219,6 +223,7 @@ func TestGAEshuPins(t *testing.T) {
 			{mod: "github.com/eshu-hq/eshu-sdk/factschema", ver: "v0.2.0-beta.1"},
 			{mod: "github.com/eshu-hq/eshu-parser", ver: "v0.0.0-20261226120000-abcdef123456"},
 			{mod: "github.com/eshu-hq/eshu-sdk/collector", ver: "v0.4.1-0.20261226120000-abcdef123456"},
+			{mod: "github.com/eshu-hq/eshu-sdk/otel", ver: "v0.1.0-rc.1"},
 		} {
 			if !isForbiddenEshuVersion(tc.mod, tc.ver) {
 				t.Errorf("isForbiddenEshuVersion(%q, %q) = false, want true", tc.mod, tc.ver)
@@ -229,10 +234,11 @@ func TestGAEshuPins(t *testing.T) {
 			ver string
 		}{
 			{mod: "github.com/eshu-hq/eshu-parser", ver: "v0.1.0"},
-			{mod: "github.com/eshu-hq/eshu-sdk/collector", ver: "v0.4.0"},
+			{mod: "github.com/eshu-hq/eshu-sdk/collector", ver: "v0.5.0"},
 			{mod: "github.com/eshu-hq/eshu-sdk/factschema", ver: "v0.2.0"},
+			{mod: "github.com/eshu-hq/eshu-sdk/otel", ver: "v0.1.0"},
 			{mod: "github.com/eshu-hq/eshu-sdk/parsercontract", ver: "v0.1.0"},
-			{mod: "github.com/eshu-hq/eshu-sdk/runtimecontract", ver: "v0.1.0"},
+			{mod: "github.com/eshu-hq/eshu-sdk/runtimecontract", ver: "v0.5.0"},
 			{mod: "golang.org/x/text", ver: "v0.44.0-0.20260101000000-abcdef123456"},
 		} {
 			if isForbiddenEshuVersion(tc.mod, tc.ver) {
@@ -258,8 +264,8 @@ func TestGAEshuPins(t *testing.T) {
 				}
 			}
 		}
-		if eshuCount < 3 {
-			t.Fatalf("checked %d github.com/eshu-hq/eshu-* requires in go.mod, want >= 3", eshuCount)
+		if eshuCount < 4 {
+			t.Fatalf("checked %d github.com/eshu-hq/eshu-* requires in go.mod, want >= 4", eshuCount)
 		}
 	})
 }
@@ -286,6 +292,10 @@ func TestNoDatabaseDriverImports(t *testing.T) {
 		for _, allowed := range []string{
 			"github.com/eshu-hq/eshu-collector-media-import/internal/media",
 			"github.com/eshu-hq/eshu-sdk/collector",
+			"github.com/eshu-hq/eshu-sdk/otel",
+			"go.opentelemetry.io/otel",
+			"go.opentelemetry.io/otel/sdk/trace",
+			"github.com/go-logr/logr",
 			"encoding/json",
 		} {
 			if isForbiddenDatabaseDriverPath(allowed) {

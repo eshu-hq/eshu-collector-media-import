@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 
@@ -17,6 +18,7 @@ import (
 // error, never a fallback to another engine: there is no default engine and
 // no fixture fallback on this path.
 func buildEngine(
+	ctx context.Context,
 	cfg whispercpp.Config,
 	tracer trace.Tracer,
 	instruments *whispercpp.Instruments,
@@ -30,7 +32,7 @@ func buildEngine(
 		return nil, fmt.Errorf("verify pinned whisper.cpp backend: %w", err)
 	}
 	if logger != nil {
-		logger.Info("media import engine verified",
+		logger.InfoContext(ctx, "media import engine verified",
 			"engine_version", cfg.EngineVersion,
 		)
 	}

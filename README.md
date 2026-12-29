@@ -34,6 +34,9 @@ envelope is re-checked after drain under one time snapshot.
 - `internal/preflight/media` — metadata-only media preflight.
 - `internal/docfacts` — documentation payloads, stable IDs, SDK encoding.
 - `internal/componentgrant` — manifest + producer-grant validation.
+- `internal/textutil` — small shared text helpers.
+- `docs/reference/telemetry.md` — OpenTelemetry metrics, spans, W3C trace
+  propagation, byte-budget fallback, and canonical stderr logging reference.
 - `Dockerfile` — seed image (whisper + model + pure-Go caller).
 - `docker/satellites/transcription/Dockerfile` — transcription runtime image.
 - `specs/satellite-pins/` — per-arch engine/library/model pins.
@@ -51,5 +54,10 @@ bash scripts/verify-apk-floors.sh --dockerfile Dockerfile
 
 ## Documentation
 
-Collector integration and deployment guides live in the
-[Eshu documentation](https://github.com/eshu-hq/eshu/tree/main/docs/public).
+- [Telemetry reference](docs/reference/telemetry.md) — `eshu_dp_media_transcript_*`
+  metrics, `media.transcript_*` spans, W3C trace context propagation, and
+  canonical JSON stderr logging.
+- [Contributing](CONTRIBUTING.md) — module boundaries, coding standards, and
+  local CI verification.
+- Collector integration and deployment guides live in the
+  [Eshu documentation](https://github.com/eshu-hq/eshu/tree/main/docs/public).

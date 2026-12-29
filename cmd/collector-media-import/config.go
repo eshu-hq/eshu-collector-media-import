@@ -107,7 +107,7 @@ func loadTier(getenv func(string) string) (string, error) {
 	if tier == "" {
 		return "", fmt.Errorf("%s is required when %s is true; the only accepted value is %q", envTier, envEnabled, qaTier)
 	}
-	return "", fmt.Errorf("%s=%q is not accepted; the only accepted value is %q", envTier, tier, qaTier)
+	return "", fmt.Errorf("%s value is not accepted; the only accepted value is %q", envTier, qaTier)
 }
 
 // loadWhisperConfig validates the pinned engine installation. Every field is

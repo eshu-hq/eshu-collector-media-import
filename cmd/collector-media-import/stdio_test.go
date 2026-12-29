@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -88,15 +87,15 @@ func stdioEnv(dir string) map[string]string {
 // engine result. It carries the adapter's own configured source system and
 // scope prefix, exactly like the production opener, so the SDK contract
 // check sees the same identity the host claim names.
-func stubSource(engine *stubTranscriptEngine) func(Config, *slog.Logger) (Source, error) {
-	return func(cfg Config, logger *slog.Logger) (Source, error) {
+func stubSource(engine *stubTranscriptEngine) openStdioSource {
+	return func(_ context.Context, cfg Config, tel stdioTelemetry) (Source, error) {
 		return newDirSource(cfg.ArtifactDir, sourceOptions{
 			engine:        engine,
 			sourceSystem:  cfg.SourceSystem,
 			scopePrefix:   cfg.ScopePrefix,
 			maxInputBytes: cfg.MaxInputBytes,
 			maxArtifacts:  cfg.MaxArtifacts,
-		}, logger)
+		}, tel.logger)
 	}
 }
 
