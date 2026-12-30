@@ -1,4 +1,4 @@
-# Media-import seed image (#8879 Event-B). Production shape: rebuild the
+# Media-import seed image. Production shape: rebuild the
 # transcription satellite runtime (whisper.cpp v1.9.5 + ggml-base.en +
 # caller) and add the satellite contract surface on top:
 #   /usr/local/bin/collector  satellite caller (ENTRYPOINT); /collector and
@@ -85,7 +85,7 @@ LABEL eshu.satellite="media-import-seed" eshu.satellite.engine="whisper.cpp" esh
 # musl is named explicitly, not left transitive: the base layer ships its
 # own musl and apk keeps it unless asked, so an unnamed musl floats with
 # the base image instead of the floor set. The base-package floors
-# (musl-utils, busybox set, zlib) match the root runtime image (#12080).
+# (musl-utils, busybox set, zlib) match the root runtime image.
 RUN apk add --no-cache "libstdc++>=14.2.0-r4" "libgcc>=14.2.0-r4" "musl>=1.2.5-r12" \
         "musl-utils>=1.2.5-r12" \
         "libssl3>=3.3.7-r2" "libcrypto3>=3.3.7-r2" "zlib>=1.4-r0" \

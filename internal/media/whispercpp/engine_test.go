@@ -277,8 +277,8 @@ func TestTranscribeEnforcesAddressSpaceCap(t *testing.T) {
 	}
 }
 
-// TestDefaultLimitsStayWithinDesignCeilings pins the design 1737 section 6
-// audio/video limits: 250 MiB source, 30 minutes, 10 minutes wall time,
+// TestDefaultLimitsStayWithinDesignCeilings pins the audio/video transcript
+// design limits: 250 MiB source, 30 minutes, 10 minutes wall time,
 // 1,000 transcript chunks, and 16 KiB per stored chunk (4,096 runes at most
 // 4 bytes each).
 func TestDefaultLimitsStayWithinDesignCeilings(t *testing.T) {
@@ -286,7 +286,7 @@ func TestDefaultLimitsStayWithinDesignCeilings(t *testing.T) {
 	got := normalizeLimits(Limits{})
 	if got.MaxInputBytes > 250<<20 || got.MaxDurationMillis > 30*60*1000 || got.Timeout > 10*time.Minute ||
 		got.MaxSegments > 1000 || got.MaxSegmentChars > 4096 || got.MaxStdoutBytes > 512<<20 {
-		t.Fatalf("default limits exceed design 1737 section 6: %+v", got)
+		t.Fatalf("default limits exceed the transcript design ceilings: %+v", got)
 	}
 }
 

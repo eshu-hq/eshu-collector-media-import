@@ -1,4 +1,4 @@
-# Media-import transcription satellite seed package (#8879 Event-B).
+# Media-import transcription satellite seed package.
 #
 # Identity is pinned: the worker's claim-capable activation must equal
 # metadata.id/metadata.version here before the host admits the satellite,
@@ -11,15 +11,14 @@
 #
 # Consumer contract is registry-derived, not invented: documentation
 # document 1.0.0 and documentation section 1.1.0 both carry ReducerDomain
-# documentation_materialization in
-# the core fact-kind registry (eshu go/internal/facts), so the reducer phases
-# name it. These facts project graph truth like the document-import
-# satellite's; source_evidence_only would be a lie here.
+# documentation_materialization in Eshu core's fact-kind registry, so the
+# reducer phases name it. These facts project graph truth like the
+# document-import satellite's; source_evidence_only would be a lie here.
 apiVersion: eshu.dev/v1alpha1
 kind: ComponentPackage
 metadata:
   id: dev.eshu.collector.media_import
-  name: Media-import transcription satellite (8879 seed)
+  name: Media-import transcription collector
   publisher: eshu-hq
   version: 0.1.0
 spec:

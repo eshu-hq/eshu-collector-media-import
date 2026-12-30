@@ -9,7 +9,7 @@ import (
 )
 
 // TestScoreWERContract pins the word-level Levenshtein WER definition from
-// the #10073 eval plan: WER = (S + D + I) / N over lower-cased,
+// the accuracy eval plan: WER = (S + D + I) / N over lower-cased,
 // punctuation-stripped, whitespace-collapsed word tokens.
 func TestScoreWERContract(t *testing.T) {
 	cases := []struct {

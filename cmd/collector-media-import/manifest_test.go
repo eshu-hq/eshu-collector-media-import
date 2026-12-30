@@ -42,8 +42,8 @@ func loadSeedManifest(t *testing.T) componentgrant.Manifest {
 	return manifest
 }
 
-// TestSeedManifestIdentity proves the authored manifest carries the
-// arbiter-ruled seed identity: the media-import component id at version
+// TestSeedManifestIdentity proves the authored manifest carries the pinned
+// seed identity: the media-import component id and display name at version
 // 0.1.0 serving the documentation collector kind.
 func TestSeedManifestIdentity(t *testing.T) {
 	t.Parallel()
@@ -57,6 +57,9 @@ func TestSeedManifestIdentity(t *testing.T) {
 	}
 	if manifest.Metadata.ID != "dev.eshu.collector.media_import" {
 		t.Fatalf("metadata.id = %q, want dev.eshu.collector.media_import", manifest.Metadata.ID)
+	}
+	if manifest.Metadata.Name != "Media-import transcription collector" {
+		t.Fatalf("metadata.name = %q, want Media-import transcription collector", manifest.Metadata.Name)
 	}
 	if manifest.Metadata.Version != "0.1.0" {
 		t.Fatalf("metadata.version = %q, want 0.1.0", manifest.Metadata.Version)

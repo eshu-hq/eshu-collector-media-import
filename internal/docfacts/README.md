@@ -4,8 +4,8 @@ Satellite-local documentation fact shapes for the media-import collector.
 
 ## What it owns
 
-- Typed `DocumentPayload`/`SectionPayload` mirroring core
-  `go/internal/facts/docs` at extraction.
+- Typed `DocumentPayload`/`SectionPayload` mirroring the documentation fact
+  payloads in Eshu core's fact-kind registry as of extraction.
 - `DocumentStableID`/`SectionStableID` over
   `factschema/identity.StableID` (byte-for-byte identical to core
   `facts.StableID`).

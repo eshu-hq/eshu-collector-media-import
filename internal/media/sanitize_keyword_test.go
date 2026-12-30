@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// TestContainsSensitiveKeywordSpokenForms pins the #9788 rule: the transcript
+// TestContainsSensitiveKeywordSpokenForms pins the spoken-form rule: the transcript
 // keyword check folds a segment (case, compatibility forms, diacritics,
 // invisible format characters, a bounded homoglyph set, separator runs) before
 // it matches, and a few short or ambiguous words match only as whole words.
@@ -261,8 +261,8 @@ func TestExtractRedactsSpokenKeywordSegmentAndValue(t *testing.T) {
 	}
 }
 
-// TestValueWindowOpensOnKeywordSplitAcrossSegments pins the #9788 review
-// finding: a keyword the engine splits across two segments still opens a
+// TestValueWindowOpensOnKeywordSplitAcrossSegments pins the split-keyword
+// case: a keyword the engine splits across two segments still opens a
 // window, at the second segment, in both walk orders.
 func TestValueWindowOpensOnKeywordSplitAcrossSegments(t *testing.T) {
 	t.Parallel()

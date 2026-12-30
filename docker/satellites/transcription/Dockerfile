@@ -1,4 +1,4 @@
-# Transcription satellite image (#8879). Product image promoted from the
+# Transcription satellite image. Product image promoted from the
 # scripts/lib/media-transcript-sandbox/Dockerfile proof: whisper.cpp
 # whisper-cli built from the pinned v1.9.5 tag commit (static ggml/whisper
 # libraries, CPU only, no ffmpeg/SDL/curl), the pinned ggml-base.en model,
@@ -23,7 +23,7 @@
 #     --build-arg EXPECT_MODEL_SHA256=<model.sha256> \
 #     -t eshu-satellite-transcription:<arch> .
 #
-# The image runs one-shot under the gate-2 sandbox profile (no network,
+# The image runs one-shot under the required sandbox profile (no network,
 # read-only root, dropped capabilities, non-root user, memory/PID caps).
 
 ARG WHISPER_CPP_TAG=v1.9.5

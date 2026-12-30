@@ -19,13 +19,13 @@ import (
 )
 
 // TestSandboxValueJustBeforeKeywordIsRedacted feeds the real binary a canary
-// spoken right before its keyword, after a silence (#9792).
+// spoken right before its keyword, after a silence.
 func TestSandboxValueJustBeforeKeywordIsRedacted(t *testing.T) {
 	checkValueBeforeKeyword(t, "ESHU_WHISPERCPP_VALUE_BEFORE_FIXTURE", "fixture/speech-before.wav", 0)
 }
 
 // TestSandboxValueBeforeKeywordIsRedacted feeds the real binary a canary spoken
-// two segments before its keyword, with a sentence between them (#9792). The
+// two segments before its keyword, with a sentence between them. The
 // pinned base.en really returns that shape for "Swordfish.", "Write it down.",
 // "That is the password.", so a look-back of one segment would leak it.
 func TestSandboxValueBeforeKeywordIsRedacted(t *testing.T) {

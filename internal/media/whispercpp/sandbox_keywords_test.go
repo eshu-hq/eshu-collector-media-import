@@ -18,7 +18,7 @@ import (
 
 // TestSandboxSpokenKeywordCanariesAreRedacted feeds the real binary a spoken
 // "API key" (value in the same segment, and in its own segment after a silence)
-// and a spoken "PIN", the keyword forms #9788 added. Each fixture's transcript
+// and a spoken "PIN", the spoken keyword forms. Each fixture's transcript
 // is whatever whisper.cpp heard; the test requires that at least one segment
 // holds a keyword by the same check media.Extract uses, that every section is
 // redacted, and that no segment text reaches an envelope. It logs counts only:

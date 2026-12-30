@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Sandbox proof for the whisper.cpp media transcript engine (#9729).
+# Sandbox proof for the whisper.cpp media transcript engine.
 #
 # Builds scripts/lib/media-transcript-sandbox/Dockerfile (pinned whisper.cpp
 # v1.9.5, pinned ggml-base.en model, espeak-ng speech fixtures, and the Go
 # whispercpp test binary compiled with -tags whispercpp_sandbox), verifies
 # the model digest on the host and records the built binary digest, then runs
-# the proof tests under the gate-2 sandbox profile, where New verifies both
+# the proof tests under the required sandbox profile, where New verifies both
 # digests inside the container:
 #
 #   --network none --read-only --cap-drop ALL --security-opt no-new-privileges
@@ -87,7 +87,7 @@ for fixture in speech.wav speech-split.wav speech-apikey.wav speech-apikey-split
 done
 
 log="${work}/proof.log"
-# Recorded-speech corpus (#10073): when the operator sets
+# Recorded-speech corpus: when the operator sets
 # ESHU_WHISPERCPP_RECORDED_DIR (scripts/eval-media-wer.sh), mount it
 # read-only so TestSandboxWEREval can score real utterances. Unset by
 # default, so the proof profile is unchanged.

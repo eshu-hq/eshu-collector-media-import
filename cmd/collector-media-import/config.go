@@ -39,7 +39,7 @@ const (
 // Config is the validated startup configuration. Enabled is false unless the
 // operator explicitly opts in; every other field is required only when
 // Enabled is true. Tier is the only deployment tier this caller may inject
-// the engine on: the QA tier (#8879, #9729 AC2). No production caller
+// the engine on: the QA tier. No production caller
 // beyond the QA tier is claimed.
 type Config struct {
 	Enabled       bool
@@ -96,7 +96,7 @@ func loadMediaImportConfig(getenv func(string) string) (Config, error) {
 }
 
 // loadTier enforces QA-tier-only engine injection: the enabled collector runs
-// only when the operator explicitly declares the QA tier (#8879).
+// only when the operator explicitly declares the QA tier.
 // Any other value fails closed naming the variable.
 func loadTier(getenv func(string) string) (string, error) {
 	const qaTier = "qa"
@@ -112,7 +112,7 @@ func loadTier(getenv func(string) string) (string, error) {
 
 // loadWhisperConfig validates the pinned engine installation. Every field is
 // required: there is no default engine and no silent fallback. Run bounds
-// stay at the engine defaults, which sit within the design 1737 section 6
+// stay at the engine defaults, which sit within the transcript design
 // ceilings; raising one needs a design update and security review.
 func loadWhisperConfig(getenv func(string) string) (whispercpp.Config, error) {
 	binaryPath := strings.TrimSpace(getenv(envBinaryPath))

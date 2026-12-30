@@ -1,4 +1,4 @@
-# Recorded-speech corpus script (#10073, BLOCKER: mic/human session)
+# Recorded-speech corpus script (BLOCKER: mic/human session)
 #
 # Read each line below aloud as one utterance, pausing between lines.
 # Target 5-15 s per utterance at a natural pace; lines marked (long) take

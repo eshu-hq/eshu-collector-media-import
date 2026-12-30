@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// TestExtractRedactsValueSegmentsBeforeKeyword pins the #9792 rule: a segment
+// TestExtractRedactsValueSegmentsBeforeKeyword pins the look-back rule: a segment
 // spoken just before a keyword segment is withheld, because a speech engine
 // can put a value ahead of its label ("swordfish", then "is the password") as
 // well as behind it. wantRedacted lists one entry per emitted section, in

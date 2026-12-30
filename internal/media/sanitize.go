@@ -20,14 +20,14 @@ import (
 const valueWindowSegments = 2
 
 // valueWindowBackSegments is how many spoken segments before a keyword segment
-// are treated as the keyword's value (#9792). A speech engine puts a value ahead
+// are treated as the keyword's value. A speech engine puts a value ahead
 // of its label as well as behind it ("swordfish.", then "is the password"). The
 // reason for two matches the forward window: one covers the immediate value, and
 // the second covers a value the engine broke in two or a filler spoken between
 // the value and its label.
 const valueWindowBackSegments = 2
 
-// legacyKeywords are the substring keywords the rule started with (#9786).
+// legacyKeywords are the substring keywords the rule started with.
 // They stay the whole rule for source identities, which are
 // labels such as "token-service", not speech. A transcript segment also gets the
 // spoken forms in spoken_keyword.go.
@@ -69,7 +69,7 @@ func containsLegacyKeyword(text string) bool {
 }
 
 // containsSensitiveKeyword reports whether a transcript segment holds a word
-// that names a secret, in any spoken form (#9788). Only a keyword opens a value
+// that names a secret, in any spoken form. Only a keyword opens a value
 // window; a value pattern does not.
 func containsSensitiveKeyword(text string) bool {
 	return containsSpokenKeyword(text)

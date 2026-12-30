@@ -29,7 +29,7 @@ func sequentialSegments(texts ...string) []Segment {
 	return segments
 }
 
-// TestExtractRedactsValueSegmentsAfterMarker pins the #9786 rule: a segment
+// TestExtractRedactsValueSegmentsAfterMarker pins the forward-window rule: a segment
 // that follows a keyword segment in time order, inside the value window, is
 // treated as the keyword's value, and everything else keeps its per-segment
 // behavior. wantRedacted lists one entry per emitted section, in emission order.
