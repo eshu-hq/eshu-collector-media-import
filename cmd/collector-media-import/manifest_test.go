@@ -8,10 +8,9 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/eshu-hq/eshu-sdk/collector/componentgrant"
+	"github.com/eshu-hq/eshu-sdk/factschema/docfacts"
 	"gopkg.in/yaml.v3"
-
-	"github.com/eshu-hq/eshu-collector-media-import/internal/componentgrant"
-	docfacts "github.com/eshu-hq/eshu-collector-media-import/internal/docfacts"
 )
 
 // provenSeedImages are the dispatch-proven seed images: the integration
@@ -147,7 +146,7 @@ func TestSeedManifestEmittedFacts(t *testing.T) {
 			t.Fatalf("emittedFacts[%d] declares no sourceConfidence", i)
 		}
 		for _, confidence := range got.SourceConfidence {
-			if confidence == docfacts.SourceConfidenceUnknown {
+			if confidence == string(docfacts.SourceConfidenceUnknown) {
 				t.Fatalf("emittedFacts[%d] declares unknown confidence for new component output", i)
 			}
 		}

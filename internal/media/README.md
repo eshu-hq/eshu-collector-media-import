@@ -48,9 +48,9 @@ See `doc.go` for the godoc-rendered package contract.
 ## Dependencies
 
 The package depends on `internal/preflight/media` for metadata-only media
-gating, `internal/docfacts` for documentation payload and envelope
-contracts, and `runtimecontract/scope` for the documentation collector
-kind. It uses
+gating, `github.com/eshu-hq/eshu-sdk/factschema/docfacts` for documentation
+payload and envelope contracts, and `runtimecontract/scope` for the
+documentation collector kind. It uses
 `golang.org/x/text/unicode/norm` for keyword folding and only the Go standard
 library otherwise.
 

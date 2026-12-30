@@ -14,11 +14,10 @@ import (
 	"time"
 
 	sdkcollector "github.com/eshu-hq/eshu-sdk/collector"
+	"github.com/eshu-hq/eshu-sdk/collector/componentgrant"
+	"github.com/eshu-hq/eshu-sdk/factschema/docfacts"
 	"github.com/eshu-hq/eshu-sdk/runtimecontract/scope"
 	"gopkg.in/yaml.v3"
-
-	"github.com/eshu-hq/eshu-collector-media-import/internal/componentgrant"
-	docfacts "github.com/eshu-hq/eshu-collector-media-import/internal/docfacts"
 )
 
 // loadMediaSDKManifest decodes the embedded component manifest without grant
@@ -62,7 +61,7 @@ func sdkContractForManifest(manifest componentgrant.Manifest) (sdkcollector.Cont
 // grants, which denies core-owned emission fail-closed exactly like the
 // host's emission recheck.
 func liveProducerGrants(home string) []componentgrant.ProducerGrant {
-	return componentgrant.LiveGrants(home)
+	return componentgrant.ReadGrants(home)
 }
 
 // decodeStdioRequest reads exactly one host claim envelope. A foreign
@@ -145,7 +144,7 @@ func ackResult(
 	var wire []sdkcollector.Fact
 	for _, envelopes := range capture.facts {
 		for _, envelope := range envelopes {
-			fact, err := docfacts.SDKFactFromEnvelope(envelope)
+			fact, err := sdkFactFromEnvelope(envelope)
 			if err != nil {
 				return sdkcollector.Result{}, fmt.Errorf("project envelope onto SDK shape: %w", err)
 			}
@@ -179,4 +178,46 @@ func ackResult(
 			FactCount: len(wire),
 		}},
 	}, nil
+}
+
+// sdkFactFromEnvelope projects one documentation envelope onto the collector
+// SDK wire shape. Host-owned fields (FactID, CollectorKind, FencingToken) are
+// dropped. The returned fact shares the envelope payload map.
+func sdkFactFromEnvelope(envelope docfacts.Envelope) (sdkcollector.Fact, error) {
+	confidence, err := sdkConfidence(envelope.SourceConfidence)
+	if err != nil {
+		return sdkcollector.Fact{}, err
+	}
+	return sdkcollector.Fact{
+		Kind:             envelope.FactKind,
+		SchemaVersion:    envelope.SchemaVersion,
+		StableKey:        envelope.StableFactKey,
+		SourceConfidence: confidence,
+		ObservedAt:       envelope.ObservedAt.UTC(),
+		Tombstone:        envelope.IsTombstone,
+		SourceRef: sdkcollector.SourceRef{
+			SourceSystem: envelope.SourceRef.SourceSystem,
+			ScopeID:      envelope.SourceRef.ScopeID,
+			GenerationID: envelope.SourceRef.GenerationID,
+			FactKey:      envelope.SourceRef.FactKey,
+			URI:          envelope.SourceRef.SourceURI,
+			RecordID:     envelope.SourceRef.SourceRecordID,
+		},
+		Payload: envelope.Payload,
+	}, nil
+}
+
+func sdkConfidence(value docfacts.SourceConfidence) (sdkcollector.SourceConfidence, error) {
+	switch value {
+	case docfacts.SourceConfidenceObserved:
+		return sdkcollector.SourceConfidenceObserved, nil
+	case docfacts.SourceConfidenceReported:
+		return sdkcollector.SourceConfidenceReported, nil
+	case docfacts.SourceConfidenceInferred:
+		return sdkcollector.SourceConfidenceInferred, nil
+	case docfacts.SourceConfidenceDerived:
+		return sdkcollector.SourceConfidenceDerived, nil
+	default:
+		return "", fmt.Errorf("source_confidence %q has no SDK wire value", value)
+	}
 }

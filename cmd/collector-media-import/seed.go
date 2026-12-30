@@ -13,10 +13,10 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/eshu-hq/eshu-sdk/collector/componentgrant"
 	"gopkg.in/yaml.v3"
 
 	collectormediaimport "github.com/eshu-hq/eshu-collector-media-import"
-	"github.com/eshu-hq/eshu-collector-media-import/internal/componentgrant"
 )
 
 const (

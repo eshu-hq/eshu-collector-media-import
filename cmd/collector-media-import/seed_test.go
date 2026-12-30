@@ -9,9 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/eshu-hq/eshu-sdk/collector/componentgrant"
 	"gopkg.in/yaml.v3"
-
-	"github.com/eshu-hq/eshu-collector-media-import/internal/componentgrant"
 )
 
 const mediaSeedTestRef = "ghcr.io/eshu-hq/eshu-collector-media-import@sha256:9b766668cec1b7fe5901716e2fd4df14b98dbb2a049c646674370ff7f56bb495"

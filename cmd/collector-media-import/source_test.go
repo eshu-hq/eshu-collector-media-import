@@ -16,9 +16,10 @@ import (
 	"sync"
 	"testing"
 
-	docfacts "github.com/eshu-hq/eshu-collector-media-import/internal/docfacts"
-	docmedia "github.com/eshu-hq/eshu-collector-media-import/internal/media"
+	"github.com/eshu-hq/eshu-sdk/factschema/docfacts"
 	"github.com/eshu-hq/eshu-sdk/runtimecontract/scope"
+
+	docmedia "github.com/eshu-hq/eshu-collector-media-import/internal/media"
 )
 
 // stubTranscriptEngine is a scripted media.Engine. Tests inject it so no test
