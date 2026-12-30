@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	docfacts "github.com/eshu-hq/eshu-collector-media-import/internal/docfacts"
+	"github.com/eshu-hq/eshu-sdk/factschema/docfacts"
 )
 
 // TestExtractWithholdsRedactedSectionTextHash proves a redacted section's

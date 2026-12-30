@@ -12,10 +12,11 @@ import (
 	"strings"
 	"time"
 
-	docfacts "github.com/eshu-hq/eshu-collector-media-import/internal/docfacts"
+	"github.com/eshu-hq/eshu-sdk/factschema/docfacts"
+	"github.com/eshu-hq/eshu-sdk/runtimecontract/scope"
+
 	"github.com/eshu-hq/eshu-collector-media-import/internal/preflight/media"
 	"github.com/eshu-hq/eshu-collector-media-import/internal/textutil"
-	"github.com/eshu-hq/eshu-sdk/runtimecontract/scope"
 )
 
 const (

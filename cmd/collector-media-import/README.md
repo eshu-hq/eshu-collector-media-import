@@ -53,11 +53,11 @@ reference, missing platform slot, or copy/digest failure.
 - `internal/media` — extraction and redaction.
 - `internal/media/whispercpp` — the only engine backend (pinned digests).
 - `internal/preflight/media` — metadata-only preflight (transitive).
-- `internal/docfacts` — payloads, stable IDs, SDK projection.
-- `internal/componentgrant` — manifest + producer-grant gate.
 - `runtimecontract/scope`, `runtimecontract/buildinfo`,
-  `runtimecontract/telemetrycontract`, `eshu-sdk/collector`,
-  `eshu-sdk/otel` — SDK contracts and OpenTelemetry collector bootstrap.
+  `runtimecontract/telemetrycontract`, `eshu-sdk/collector` (`componentgrant`),
+  `eshu-sdk/factschema/docfacts`, `eshu-sdk/otel` — SDK contracts,
+  manifest + producer-grant gate, documentation payloads and stable IDs, and
+  OpenTelemetry collector bootstrap.
 
 ## Configuration
 

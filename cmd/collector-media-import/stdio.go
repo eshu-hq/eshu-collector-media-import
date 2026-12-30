@@ -15,12 +15,12 @@ import (
 	"time"
 
 	sdkcollector "github.com/eshu-hq/eshu-sdk/collector"
+	"github.com/eshu-hq/eshu-sdk/collector/componentgrant"
 	sdkotel "github.com/eshu-hq/eshu-sdk/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/eshu-hq/eshu-collector-media-import/internal/componentgrant"
 	"github.com/eshu-hq/eshu-collector-media-import/internal/media/whispercpp"
 )
 
@@ -232,8 +232,9 @@ func serveStdioClaimWithOptions(
 		grantHome = strings.TrimSpace(getenv(componentHomeEnv))
 	}
 	grants := liveProducerGrants(grantHome)
+	governed := componentgrant.DocumentationGovernedKinds()
 	now := time.Now().UTC()
-	if err := manifest.ValidateWithGrantsAt(grants, now); err != nil {
+	if err := manifest.ValidateWithGrantsAt(grants, governed, now); err != nil {
 		outcome = claimOutcomeGrantDenied
 		failureReason = claimReasonGrantDenied
 		claimInst.record(context.WithoutCancel(claimCtx), outcome, time.Since(claimStart))
@@ -285,6 +286,7 @@ func serveStdioClaimWithOptions(
 		for _, envelope := range envelopes {
 			allowed, _ := componentgrant.EvaluateEmission(
 				grants,
+				governed,
 				manifest.Metadata.ID,
 				manifest.Metadata.Version,
 				envelope.FactKind,

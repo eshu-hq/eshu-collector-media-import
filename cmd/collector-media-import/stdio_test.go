@@ -9,13 +9,14 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
 	sdkcollector "github.com/eshu-hq/eshu-sdk/collector"
-
-	"github.com/eshu-hq/eshu-collector-media-import/internal/componentgrant"
+	"github.com/eshu-hq/eshu-sdk/collector/componentgrant"
+	"github.com/eshu-hq/eshu-sdk/factschema/docfacts"
 )
 
 // stdioClaimRequest builds one host claim envelope over stdin: the claim the
@@ -408,5 +409,70 @@ func TestRunSDKStdioCommandRejectsExtraArgs(t *testing.T) {
 
 	if err := runSDKStdioCommand(context.Background(), []string{"--sdk-stdio", "extra"}); err == nil {
 		t.Fatal("runSDKStdioCommand with an extra arg: got nil error, want a usage failure")
+	}
+}
+
+func TestSDKFactFromEnvelope(t *testing.T) {
+	t.Parallel()
+
+	observedAt := time.Date(2026, time.June, 9, 14, 30, 0, 0, time.FixedZone("UTC+2", 2*3600))
+	wantPayload := map[string]any{"document_id": "doc-1"}
+	for _, tc := range []struct {
+		in   docfacts.SourceConfidence
+		want sdkcollector.SourceConfidence
+	}{
+		{docfacts.SourceConfidenceObserved, sdkcollector.SourceConfidenceObserved},
+		{docfacts.SourceConfidenceReported, sdkcollector.SourceConfidenceReported},
+		{docfacts.SourceConfidenceInferred, sdkcollector.SourceConfidenceInferred},
+		{docfacts.SourceConfidenceDerived, sdkcollector.SourceConfidenceDerived},
+	} {
+		fact, err := sdkFactFromEnvelope(docfacts.Envelope{
+			FactID:           "host-only-fact-id",
+			FactKind:         docfacts.DocumentFactKind,
+			SchemaVersion:    docfacts.FactSchemaVersion,
+			StableFactKey:    "stable-key",
+			SourceConfidence: tc.in,
+			ObservedAt:       observedAt,
+			IsTombstone:      true,
+			SourceRef: docfacts.Ref{
+				SourceSystem:   "media_import",
+				ScopeID:        "scope-1",
+				GenerationID:   "gen-1",
+				FactKey:        "fact-key",
+				SourceURI:      "docs/sample.wav",
+				SourceRecordID: "rec-1",
+			},
+			Payload: wantPayload,
+		})
+		if err != nil {
+			t.Fatalf("sdkFactFromEnvelope(%q): %v", tc.in, err)
+		}
+		if fact.Kind != docfacts.DocumentFactKind ||
+			fact.SchemaVersion != docfacts.FactSchemaVersion ||
+			fact.StableKey != "stable-key" {
+			t.Fatalf("sdkFactFromEnvelope(%q) identity mismatch: %+v", tc.in, fact)
+		}
+		if fact.SourceConfidence != tc.want ||
+			!fact.ObservedAt.Equal(observedAt.UTC()) ||
+			fact.ObservedAt.Location() != time.UTC ||
+			!fact.Tombstone {
+			t.Fatalf("sdkFactFromEnvelope(%q) metadata mismatch: %+v", tc.in, fact)
+		}
+		if fact.SourceRef.SourceSystem != "media_import" ||
+			fact.SourceRef.ScopeID != "scope-1" ||
+			fact.SourceRef.GenerationID != "gen-1" ||
+			fact.SourceRef.FactKey != "fact-key" ||
+			fact.SourceRef.URI != "docs/sample.wav" ||
+			fact.SourceRef.RecordID != "rec-1" {
+			t.Fatalf("sdkFactFromEnvelope(%q) source ref mismatch: %+v", tc.in, fact.SourceRef)
+		}
+		if !reflect.DeepEqual(fact.Payload, wantPayload) {
+			t.Fatalf("sdkFactFromEnvelope(%q) payload = %#v, want %#v", tc.in, fact.Payload, wantPayload)
+		}
+	}
+	for _, bad := range []docfacts.SourceConfidence{docfacts.SourceConfidenceUnknown, "", "bogus"} {
+		if _, err := sdkFactFromEnvelope(docfacts.Envelope{SourceConfidence: bad}); err == nil {
+			t.Fatalf("sdkFactFromEnvelope(%q): got nil error, want rejection", bad)
+		}
 	}
 }

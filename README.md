@@ -52,10 +52,10 @@ Any other invocation exits nonzero with a usage error naming those modes.
 ## Grant gate
 
 Emission requires live core-issued producer grants in
-`$ESHU_COMPONENT_HOME/registry.json` (read-only; see
-`internal/componentgrant`). Missing, unreadable, or corrupt registry state
-denies fail-closed. The manifest is validated before drain and every
-envelope is re-checked after drain under one time snapshot.
+`$ESHU_COMPONENT_HOME/registry.json` (read-only via
+`github.com/eshu-hq/eshu-sdk/collector/componentgrant`). Missing, unreadable,
+or corrupt registry state denies fail-closed. The manifest is validated before
+drain and every envelope is re-checked after drain under one time snapshot.
 
 ## Sandbox
 
@@ -68,12 +68,11 @@ for the full profile and pins.
 
 ## Layout
 
-- `cmd/collector-media-import` — satellite binary (seed + stdio adapters).
+- `cmd/collector-media-import` — satellite binary (seed + stdio adapters,
+  including local `docfacts.Envelope` to `collector.Fact` projection).
 - `internal/media` + `internal/media/whispercpp` — transcript extraction
   and the pinned whisper.cpp engine.
 - `internal/preflight/media` — metadata-only media preflight.
-- `internal/docfacts` — documentation payloads, stable IDs, SDK encoding.
-- `internal/componentgrant` — manifest + producer-grant validation.
 - `internal/textutil` — small shared text helpers.
 - `docs/reference/telemetry.md` — OpenTelemetry metrics, spans, W3C trace
   propagation, byte-budget fallback, and canonical stderr logging reference.
