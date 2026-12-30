@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -415,6 +416,7 @@ func TestSDKFactFromEnvelope(t *testing.T) {
 	t.Parallel()
 
 	observedAt := time.Date(2026, time.June, 9, 14, 30, 0, 0, time.FixedZone("UTC+2", 2*3600))
+	wantPayload := map[string]any{"document_id": "doc-1"}
 	for _, tc := range []struct {
 		in   docfacts.SourceConfidence
 		want sdkcollector.SourceConfidence
@@ -440,16 +442,32 @@ func TestSDKFactFromEnvelope(t *testing.T) {
 				SourceURI:      "docs/sample.wav",
 				SourceRecordID: "rec-1",
 			},
-			Payload: map[string]any{"document_id": "doc-1"},
+			Payload: wantPayload,
 		})
 		if err != nil {
 			t.Fatalf("sdkFactFromEnvelope(%q): %v", tc.in, err)
 		}
-		if fact.SourceConfidence != tc.want || !fact.ObservedAt.Equal(observedAt.UTC()) || fact.ObservedAt.Location() != time.UTC {
-			t.Fatalf("sdkFactFromEnvelope(%q) = %+v", tc.in, fact)
+		if fact.Kind != docfacts.DocumentFactKind ||
+			fact.SchemaVersion != docfacts.FactSchemaVersion ||
+			fact.StableKey != "stable-key" {
+			t.Fatalf("sdkFactFromEnvelope(%q) identity mismatch: %+v", tc.in, fact)
 		}
-		if fact.SourceRef.URI != "docs/sample.wav" || fact.SourceRef.RecordID != "rec-1" || !fact.Tombstone {
-			t.Fatalf("sdkFactFromEnvelope(%q) source ref/tombstone mismatch: %+v", tc.in, fact)
+		if fact.SourceConfidence != tc.want ||
+			!fact.ObservedAt.Equal(observedAt.UTC()) ||
+			fact.ObservedAt.Location() != time.UTC ||
+			!fact.Tombstone {
+			t.Fatalf("sdkFactFromEnvelope(%q) metadata mismatch: %+v", tc.in, fact)
+		}
+		if fact.SourceRef.SourceSystem != "media_import" ||
+			fact.SourceRef.ScopeID != "scope-1" ||
+			fact.SourceRef.GenerationID != "gen-1" ||
+			fact.SourceRef.FactKey != "fact-key" ||
+			fact.SourceRef.URI != "docs/sample.wav" ||
+			fact.SourceRef.RecordID != "rec-1" {
+			t.Fatalf("sdkFactFromEnvelope(%q) source ref mismatch: %+v", tc.in, fact.SourceRef)
+		}
+		if !reflect.DeepEqual(fact.Payload, wantPayload) {
+			t.Fatalf("sdkFactFromEnvelope(%q) payload = %#v, want %#v", tc.in, fact.Payload, wantPayload)
 		}
 	}
 	for _, bad := range []docfacts.SourceConfidence{docfacts.SourceConfidenceUnknown, "", "bogus"} {
