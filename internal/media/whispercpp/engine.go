@@ -29,7 +29,7 @@ const EngineName = "whisper.cpp"
 
 // DefaultMaxInputBytes is the media-body cap a zero Limits takes and the
 // bound a caller should apply when staging artifact bytes: anything larger
-// fails the run. It stays within the design 1737 section 6 ceiling; raising
+// fails the run. It stays within the transcript design ceiling; raising
 // it needs a design update and security review.
 const DefaultMaxInputBytes = int64(64 << 20)
 
@@ -46,9 +46,9 @@ const (
 	defaultMaxSegmentChars   = 4096
 )
 
-// Design ceilings from design 1737 section 6 (audio/video transcript
-// column). Runtime config may lower a limit; New rejects any value above its
-// ceiling because raising one needs a design update and security review.
+// Design ceilings for audio/video transcript extraction. Runtime config may
+// lower a limit; New rejects any value above its ceiling because raising one
+// needs a design update and security review.
 const (
 	ceilingInputBytes     = int64(250 << 20)
 	ceilingDurationMillis = int64(30 * 60 * 1000)
@@ -67,7 +67,7 @@ var (
 )
 
 // Limits bounds one engine run. Zero fields take the documented defaults.
-// Values above the design 1737 section 6 ceilings are rejected by New.
+// Values above the transcript design ceilings are rejected by New.
 type Limits struct {
 	// MaxInputBytes caps the media body, checked before any decode or exec.
 	MaxInputBytes int64
@@ -191,7 +191,7 @@ func buildArgs(model, language string, threads int) []string {
 	}
 }
 
-// checkCeilings rejects any configured limit above its design 1737 section 6
+// checkCeilings rejects any configured limit above its transcript design
 // ceiling. Zero fields take defaults, which sit at or below the ceilings.
 func checkCeilings(limits Limits) error {
 	switch {

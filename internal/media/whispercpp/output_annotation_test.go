@@ -22,7 +22,7 @@ func annotationOutput(texts ...string) []byte {
 	return []byte(`{"result": {"language": "en"}, "transcription": [` + strings.Join(rows, ",") + `]}`)
 }
 
-// TestParseOutputKeepsAnnotationNamingASecret pins #9788: an annotation that
+// TestParseOutputKeepsAnnotationNamingASecret pins that an annotation that
 // holds a sensitive keyword is real speech whisper wrapped in brackets, so the
 // engine must not drop it before media.Extract can open a value window. Plain
 // non-speech annotations are still dropped.

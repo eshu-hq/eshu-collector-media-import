@@ -100,6 +100,13 @@ type cappedBuffer struct {
 	once     sync.Once
 }
 
+// Write implements io.Writer for one child output pipe. It always reports
+// len(p) and a nil error, so the child never sees a short write or a broken
+// pipe from this side. When keep is set it retains at most limit bytes in
+// total and discards the rest. Once the running total passes limit it marks
+// the buffer overflowed and calls onOverflow exactly once; runProcess wires
+// that to the run context's cancel, which kills the engine's process group.
+// Write is safe for concurrent use.
 func (c *cappedBuffer) Write(p []byte) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

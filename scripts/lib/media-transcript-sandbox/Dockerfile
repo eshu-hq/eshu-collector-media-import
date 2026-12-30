@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 #
-# Proof-only image for the whisper.cpp media transcript engine sandbox proof
-# (#9729). scripts/verify-media-transcript-sandbox.sh builds and runs it. It
+# Proof-only image for the whisper.cpp media transcript engine sandbox proof.
+# scripts/verify-media-transcript-sandbox.sh builds and runs it. It
 # is not a runtime image and is not published.
 #
-# #12080 exception: unlike the published images, the proof stage does not
+# Base-floor exception: unlike the published images, the proof stage does not
 # carry the root runtime's Alpine base-package floors (busybox/musl/zlib/
 # libssl3). This image is never pushed to a registry and runs only as a
 # one-shot local proof under the sandbox script, so the risk is accepted
@@ -19,12 +19,12 @@
 #   fixture  - synthesizes the speech fixtures offline with espeak-ng. Both
 #              carry a password canary that redaction must remove. speech.wav
 #              says marker and value together. speech-split.wav puts an SSML
-#              silence between them so the value lands in its own segment
-#              (#9786). speech-apikey.wav, speech-apikey-split.wav, and
+#              silence between them so the value lands in its own segment.
+#              speech-apikey.wav, speech-apikey-split.wav, and
 #              speech-pin.wav carry the spoken "API key" and "PIN" keyword
-#              forms (#9788), the second with the value in its own segment.
+#              forms, the second with the value in its own segment.
 #              speech-before.wav speaks the value before the keyword, after a
-#              silence (#9792). speech-before-split.wav puts a sentence between
+#              silence. speech-before-split.wav puts a sentence between
 #              the value and the keyword.
 #   proof    - alpine runtime with the binary, model, fixture, and the static
 #              Go test binary compiled with -tags whispercpp_sandbox.
@@ -73,7 +73,7 @@ RUN espeak-ng -v en-us -s 140 -m -w /out/speech-before.wav \
 	'Swordfish. <break time="3s"/> The password is.'
 RUN espeak-ng -v en-us -s 140 -m -w /out/speech-before-split.wav \
 	'Swordfish. <break time="2s"/> Write it down. <break time="2s"/> That is the password.'
-# Noisy condition (#10073): deterministic white-noise mix of speech.wav at
+# Noisy condition: deterministic white-noise mix of speech.wav at
 # ~10 dB SNR (noise gain 0.316 ~= -10 dB). anoisesrc seed=42 pins the noise
 # sample, so every build mixes the identical bytes. Report-only until the
 # recorded-speech corpus lands; the ground truth is speech.txt.
@@ -81,7 +81,7 @@ RUN ffmpeg -hide_banner -loglevel error \
 	-i /out/speech.wav -f lavfi -i "anoisesrc=color=white:seed=42:duration=7:sample_rate=22050" \
 	-filter_complex "[1:a]aformat=sample_rates=22050:channel_layouts=mono,volume=0.316[noise];[0:a][noise]amix=inputs=2:duration=first:normalize=0" \
 	-ar 22050 -ac 1 -y /out/speech-noisy10db.wav
-# Ground-truth transcripts for the WER eval (#10073): the spoken words
+# Ground-truth transcripts for the WER eval: the spoken words
 # without SSML breaks. The eval test reads <name>.txt as the reference for
 # <name>.wav. Keep in sync with the espeak-ng lines above.
 RUN cd /out \

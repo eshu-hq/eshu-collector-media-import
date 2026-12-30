@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # eval-media-wer.sh — WER accuracy eval for the whisper.cpp media transcript
-# engine (#10073).
+# engine.
 #
 # Thin layer over scripts/verify-media-transcript-sandbox.sh: it runs the
 # same pinned proof (same Dockerfile, same model digest, same --network
@@ -19,7 +19,7 @@
 # invariant is gate-blocking: a canary-bearing transcript that reaches the
 # facts fails the run.
 #
-# BLOCKER (recorded on #10073, not synthesized here): the 10-20 utterance
+# BLOCKER (not synthesized here): the 10-20 utterance
 # real recorded-speech corpus (quiet + 10 dB, 2-3 speakers, consent on
 # file). Until it lands, the recorded rows log as absent and only the
 # synthetic harness rows are scored. Never substitute espeak output and

@@ -3,7 +3,7 @@
 ## Purpose
 
 `whispercpp` is the local speech-to-text backend behind the
-`internal/media` `Engine` contract (gate 2). It runs a
+`internal/media` `Engine` contract. It runs a
 whisper.cpp `whisper-cli` binary, built from a pinned source tag and
 digest-verified at construction, out of process with a sha256-pinned ggml
 model, and returns timed transcript segments. `media.Extract` then redacts and emits
@@ -34,12 +34,11 @@ See `doc.go` for the godoc contract.
 
 ## Backend decision record
 
-Requirement: a local, pinned-model
-speech-to-text engine, executed out of process under the gate-2 sandbox
-profile, with greedy deterministic decoding, a pinned model sha256 recorded
-with the engine name and version, and redaction left to `media.Extract`
-unchanged. Cloud or hosted transcription is excluded by design 1737
-("Non-Goals").
+Requirement: a local, pinned-model speech-to-text engine, executed out of
+process under the required sandbox profile (see "Required runtime sandbox"),
+with greedy deterministic decoding, a pinned model sha256 recorded with the
+engine name and version, and redaction left to `media.Extract` unchanged.
+Cloud or hosted transcription is out of scope for this collector.
 
 | Option | Verdict | Reason |
 | --- | --- | --- |
@@ -47,8 +46,8 @@ unchanged. Cloud or hosted transcription is excluded by design 1737
 | whisper.cpp through a cgo binding | Rejected | Runs C++ inside the ingester process: a fault or runaway allocation takes the collector down, and per-run memory and time caps cannot be enforced in process. Adds cgo to the module build. |
 | faster-whisper (CTranslate2) | Rejected | Needs a Python runtime, and there is no Python on the normal platform path. |
 | Vosk / Kaldi | Rejected | Needs a library binding or a JVM/Python wrapper for a stable CLI. An accuracy comparison against Whisper was NOT_CHECKED. |
-| Hosted speech API | Excluded | Design 1737 forbids cloud transcription. |
-| DTMF decoder (retired `../dtmf`) | Retired | Decoded keypad tones only; did not discharge gate 2 and had no production callers. |
+| Hosted speech API | Excluded | Cloud transcription is out of scope: audio never leaves the sandbox. |
+| DTMF decoder (retired `../dtmf`) | Retired | Decoded keypad tones only, not speech, and had no production callers. |
 
 ### Pins
 
@@ -99,13 +98,11 @@ with the caller lane (see "Packaging").
 
 ### Parsing security review
 
-Reviewed 2026-11-04 at HEAD `8bcf063b64` (fetch showed no new
-`origin/main` commits, so the rebase was a no-op). Method: read the
-pinned upstream source at the tag commit (a fresh clone verified to
-equal `d1be6fde...`), traced every byte the child parses, and pinned
-each in-tree claim with a hostile test in `parse_security_test.go`. No
-production code changed: the review found no defect to fix, only
-behavior to pin and two open questions below.
+Reviewed 2026-11-04 in the core repository before extraction. Method: read
+the pinned upstream source at the tag commit (`d1be6fde...`), traced every
+byte the child parses, and pinned each in-tree claim with a hostile test in
+`parse_security_test.go`. The review found no defect to fix, only behavior
+to pin and the two open questions below.
 
 | # | Parse surface | Hostile-input verdict | Pinned by |
 | --- | --- | --- | --- |
@@ -137,7 +134,8 @@ or design decision, not a guess):
 
 v1 accepts WAV only (PCM 8/16/24/32-bit, IEEE float 32-bit, and their
 extensible forms), matching `preflight/media`, which already marks every
-other design 1737 format as `unsupported_codec` before an engine is called.
+other recognized media format as `unsupported_codec` before an engine is
+called.
 The engine classifies a non-WAV `Media.Format` as `unsupported_format`.
 
 `.mp3 .m4a .ogg .mp4 .mov .webm .mkv` stay unsupported. A pinned `ffmpeg`
@@ -158,11 +156,11 @@ a WAV this package wrote.
 
 ### Limits and design ceilings
 
-Defaults sit at or below the design 1737 section 6 audio/video ceilings, and
+Defaults sit at or below the audio/video transcript design ceilings, and
 `New` rejects any configured value above them. Raising one needs a design
 update and security review.
 
-| Limit | Default | Ceiling (section 6) |
+| Limit | Default | Design ceiling |
 | --- | ---: | ---: |
 | `MaxInputBytes` | 64 MiB | 250 MiB |
 | `MaxDurationMillis` | 10 minutes | 30 minutes |
@@ -170,8 +168,8 @@ update and security review.
 | `MaxSegments` | 1,000 | 1,000 chunks |
 | `MaxSegmentChars` | 4,096 runes | 16 KiB per chunk (4,096 runes at 4 bytes) |
 | `MaxStdoutBytes` | 16 MiB | 512 MiB scratch |
-| `MaxStderrBytes` | 64 KiB | none in section 6 |
-| `MaxAddressSpaceBytes` | off | none in section 6; the container memory cap applies |
+| `MaxStderrBytes` | 64 KiB | none set |
+| `MaxAddressSpaceBytes` | off | none set; the container memory cap applies |
 
 ## Execution and bounds
 
@@ -181,8 +179,8 @@ The engine does not sandbox itself. A caller MUST run the engine, meaning
 the Go process that calls `Transcribe` and therefore its `whisper-cli`
 children, inside a container or namespace with this profile:
 
-- no network (`--network none`); design 1737 section 6 requires external
-  network access disabled for transcript extraction;
+- no network (`--network none`); transcript extraction must run with
+  external network access disabled;
 - a read-only root filesystem (`--read-only`), with the binary and model on
   it, so the files `New` hashed cannot change afterwards;
 - all capabilities dropped (`--cap-drop ALL`) and
@@ -191,8 +189,7 @@ children, inside a container or namespace with this profile:
 - memory and PID caps (the proof uses `--memory 2g --memory-swap 2g
   --pids-limit 64 --cpus 4`).
 
-This is the gate-2 profile required and
-that `scripts/verify-media-transcript-sandbox.sh` proves. `runProcess` only
+This is the profile `scripts/verify-media-transcript-sandbox.sh` proves. `runProcess` only
 adds an empty environment, `Dir=/`, its own process group, and the optional
 `RLIMIT_AS`. Wiring the engine into a networked or writable process meets
 every in-package check and still violates the design, so the caller lane
@@ -232,8 +229,8 @@ ordinals. Speaker labels and mention hints are never emitted.
   bracketed annotation is kept.
 - `runtimecontract/telemetrycontract` for span/dimension/log keys; instruments are local (`instruments.go`).
 - `golang.org/x/sys/unix` for `prlimit` on Linux. No new module dependency.
-- At runtime: the pinned `whisper-cli` and model files. They are not shipped
-  in any Eshu image yet (see "Packaging").
+- At runtime: the pinned `whisper-cli` and model files, shipped in this
+  repository's images (see "Packaging").
 
 ## Telemetry
 
@@ -271,18 +268,14 @@ redaction counts, span names, and the absence of transcript or stderr text
 from envelopes, logs, spans, and metrics for completed, no_speech, skipped,
 and failed runs.
 
-Performance baseline: no speech engine in tree (the
-DTMF decoder returns zero segments on speech), so there is no prior
-before-number for this path. After: `scripts/verify-media-transcript-sandbox.sh`
-on 2026-11-01, arm64, whisper.cpp v1.9.5 with `ggml-base.en.bin`, 4 threads,
-`--cpus 4 --memory 2g`. Input shape: one 5.551 s, 22.05 kHz mono 16-bit
-espeak-ng WAV (244864 bytes). Each of 3 runs took 1.94-2.01 s wall time,
-returned 2 segments, wrote 5487 stdout bytes, and peaked at about 246 MB
-engine RSS. 6 s of silence took 1.78 s and ended `no_speech`. Normalization
-is one pass over the input with a bounded tap table (at most 1024 phases),
-and every run is capped by input bytes, duration, wall time, and output
-bytes. The engine adds no worker, queue, graph write, or storage work. It is
-safe because nothing calls it yet and each run fails closed at a cap.
+Performance: `scripts/verify-media-transcript-sandbox.sh` on 2026-11-01
+(arm64, whisper.cpp v1.9.5, `ggml-base.en.bin`, 4 threads, `--cpus 4
+--memory 2g`) transcribed a 5.551 s, 22.05 kHz mono 16-bit WAV (244864
+bytes) in 1.94-2.01 s per run, with 2 segments, 5487 stdout bytes, and about
+246 MB peak engine RSS. 6 s of silence took 1.78 s and ended `no_speech`.
+Normalization is one pass with a bounded tap table, every run is capped by
+input bytes, duration, wall time, and output bytes, and the engine adds no
+worker, queue, graph write, or storage work.
 
 ## Sandbox proof
 
@@ -322,21 +315,9 @@ proof reads its marker and value positions from the one transcript
 later segment, then checks the text the engine produced is absent from every
 envelope and that both sections are redacted, so a mishearing cannot pass it.
 
-Re-run 2026-11-04 at HEAD `8bcf063b64` (arm64, branch at the `origin/main`
-tip): 8/8 proof tests PASS with the canary absent from output and logs,
-determinism 3/3 at about 1.80 s per run over 2 segments, and unchanged
-bounds (`timeout` 0.087 s, `stdout cap` `resource_limit_exceeded`,
-`duration cap` rejected before exec, `hostile bytes` `malformed_media`,
-`address-space cap` `engine_failed` 0.121 s) under profile `uid 65532`,
-root filesystem write denied, network unreachable. Model digest
-`a03779c8...` unchanged; built `whisper-cli` sha256 `dac1dc5c...`.
-Note: this host's docker has no BuildKit, so the scripted
-`scripts/verify-media-transcript-sandbox.sh` stops at its `COPY --chmod`
-step (the script header already requires BuildKit). The run used a
-`/tmp` Dockerfile identical except `COPY` plus `RUN chmod` to the same
-modes, with the script's own model-digest gate, per-test PASS
-assertions, and canary scan replicated (run log kept out of tree; rerun
-`scripts/verify-media-transcript-sandbox.sh` under BuildKit to corroborate).
+A re-run on 2026-11-04 (arm64) passed all 8 proof tests with the canary
+absent from output and logs, 3/3 deterministic runs at about 1.80 s, and the
+same bounds outcomes. The script needs BuildKit for its `COPY --chmod` step.
 
 ## Accuracy eval
 

@@ -21,8 +21,9 @@ the segments that follow a sensitive keyword (see "Value segments"), and emits
 It does not discover repositories, add runtime flags, create temp files, call
 cloud transcription APIs, persist raw media bytes, read video frames, persist
 speaker names, trust subtitles, emit graph edges, infer service or deployment
-truth, or create claim candidates. Runtime enablement still
-requires sandbox, dependency, telemetry, ACL, and security review.
+truth, or create claim candidates. Production enablement beyond
+the QA tier still requires sandbox, dependency, telemetry, ACL, and security
+review.
 
 ## Exported surface
 
@@ -55,46 +56,20 @@ library otherwise.
 
 ## Telemetry
 
-None directly. This is a default-off helper with no runtime side effects. A
-future runtime integration must add bounded extraction attempt metrics, warning
-class counts, elapsed time, source bytes, duration, codec/container outcomes,
-segment counts, redaction counts, logs, spans, and status evidence before
-enablement.
+None directly: `Extract` has no runtime side effects and emits nothing
+outside the returned envelopes. The wired caller adds the signals.
+`whispercpp.Engine.Extract` records extraction counts by status, redaction
+counts, a `media.transcript_extract` span, and one log line per call; see
+`internal/media/whispercpp/README.md` and
+[`docs/reference/telemetry.md`](../../docs/reference/telemetry.md).
 
-Performance check: `go test ./internal/media ./internal/preflight/media -count=1` proves
-transcript fact construction is bounded by media preflight limits, synthetic
-transcript segments and section text bounds
-without adding discovery, queue, graph, or runtime work.
-
-| Segment size | main | branch | Allocations |
-| --- | --- | --- | --- |
-| 85 characters | 11.9-13.5 ms, median 12.0 | 13.8-14.4 ms, median 14.0 | 26,915 to 28,914 |
-| 4,096 characters | 491-562 ms, median 495 | 516-567 ms, median 531 | 26,950 to 28,951 |
-
-That is about 2 ms more per 1,000 segments at 85 characters (about 16%) and
-about 35 ms more at the cap (about 7%). A review that alternated the two trees
-6 rounds of 30 iterations measured +2.7 ms (+22%) and +28 ms (+5.8%), with
-non-overlapping bands, so the cost at a typical size is 15-22% and at the cap
-5-7%. Outliers: base 22.7 and 17.1 ms (85 characters), 616 and 610 ms (4,096);
-branch 27.6, 42.0 and 44.2 ms (85), 663, 718 and 1,370 ms (4,096). An earlier
-revision that joined whole segments and folded each segment twice measured
-717-921 ms on the capped case, which is why the fast path, the 24-byte join
-edge, and the shared result exist. At a typical segment size the absolute cost
-is a few milliseconds per transcript, and about 30 ms at the capped size, in
-memory. There is no backend, queue, or row count: no production
-caller exists, and the work holds no lock and starts no worker.
-
-This package emits no facts outside the
-returned envelopes and has no runtime side effects. Future runtime wiring must
-add collector signals for attempted media preflight and transcription,
-warning classes, elapsed time, bytes inspected, media duration, codec/container
-outcomes, transcript segment counts, redaction counts, and resource outcomes
-before enabling media ingestion.
-
-Collector Deployment Evidence: no Docker Compose, Helm, Service,
-ServiceMonitor, collector binary, runtime flag, environment-variable path, or
-hosted collector route changes in this slice. Media transcripts remain callable
-only through an injected engine in tests or future reviewed code.
+Performance: fact construction is bounded by the media preflight limits,
+the engine's segment cap, and the section text bounds, and adds no
+discovery, queue, graph, or runtime work. Measured before extraction, a
+transcript of 1,000 segments took about 14 ms at 85 characters per segment
+and about 530 ms at the 4,096-character cap, in memory, holding no lock and
+starting no worker. `go test ./internal/media ./internal/preflight/media
+-count=1` exercises these bounds.
 
 ## Value segments
 
@@ -226,44 +201,21 @@ Source names and document IDs keep the original substring list,
 because they are labels such as `token-service` and `pin-assignments.wav`, not
 speech. Only a transcript segment gets the folded rules.
 
-Measured cost, on 206,995 sentences of four or more words from the core
-repository's documentation Markdown (measured pre-extraction), split with the regular
-expression `[.!?]\s+` after dropping code fences, table rows, headings, and
-HTML lines: the original list hit 290 sentences (0.14%); the folded rules hit
-4,181 (2.02%). The added hits came from `token` 1,214, `credential` 1,015,
-`pin` 582, `secret` 417, `tokens` 293, `secrets` 273, `pwd` 30, `api key` 30,
-`private key` 17, `access key` 7, `access keys` 5, `apikey` 5, `passwd` 1,
-`privatekey` 1, and `accesskey` 1 (each sentence counted once, under the first
-rule in list order that hit it). The counts come from a throwaway test, not a
-committed script, so the method is not pinned. A review that counted the same
-files its own way got 200,218 sentences, 0.11% before and 2.00% after, and `pwd`
-3 hits instead of 30; the gap in sentence count is about 3%, and the difference in
-the `pwd` count is not explained by the corpus changing between runs. An
-earlier review with a different sentence splitter found 244,300 sentences, 0.17%
-before and 1.76% after. Treat every figure here as approximate. This corpus is
-the project's own security-heavy documentation, so it is a rough guide, not a
-bound for any other speech. Each hit also withholds the next two segments with
-a letter or digit, and since the two before it.
+Measured cost, approximate: on about 200,000 sentences of four or more words
+from the core repository's documentation Markdown (measured before
+extraction, with a throwaway test rather than a committed script), the
+original substring list hit about 0.14% of sentences and the folded rules
+about 2%. Most added hits came from `token`, `credential`, `pin`, and
+`secret`. That corpus is security-heavy documentation, so it is a rough
+guide, not a bound for other speech. Each hit also withholds the two
+lettered segments after it and the two before it.
 
-Cost of the look-back, measured on the core repository's documentation
-Markdown at core `0e4aafe77e` (pre-extraction) with a throwaway test that treated each file as one
-transcript of consecutive sentences (four or more words, split on `[.!?]\s+`
-after dropping code fences, table rows, headings, and HTML lines; 201,226
-sentences, so the count differs from the figure above and every number here is
-approximate). The keyword rule hit 4,051 sentences (2.01%). With the forward
-window only, 10,950 sentences (5.44%) lost their text. With a look-back of one
-segment, 13,686 (6.80%); with two, 16,225 (8.06%), which is 5,275 more than
-forward-only, or 2.6 points of all sentences; an independent run of
-the same method reproduced those three figures and measured 18,616 (9.25%) for
-three. Real transcripts differ: this
-corpus is security-heavy prose in which keyword sentences cluster, and a
-transcript segment is not a sentence. Time per full corpus pass was 0.64-0.65 s
-for every look-back size (a noisy shared host), so the look-back adds no
-measurable time at this scale. The sandbox fixture sentences ("Please restart the
-payments worker before noon.", "The password is swordfish.", "The password is as
-follows.", "Swordfish.") match as before, except that "Please restart the
-payments worker before noon." now loses its text because it sits just before
-the keyword segment.
+Cost of the look-back, on the same corpus treated as one transcript per
+file (approximate): the forward window alone withheld about 5.4% of
+sentences, a look-back of one about 6.8%, and the chosen look-back of two
+about 8.1%; three would reach about 9.3%. The look-back added no measurable
+time. In the sandbox fixtures, "Please restart the payments worker before
+noon." now loses its text because it sits just before the keyword segment.
 
 Against the real engine (`base.en`, v1.9.5, 16 kHz stdin path),
 `scripts/verify-media-transcript-sandbox.sh` heard the spoken forms as "The API
@@ -292,7 +244,7 @@ Known limits:
   safe. That is my API key." at its sentence boundaries with no pause, which put
   the value three lettered segments before the keyword. Every finite window has a
   phrasing one segment further out, and a third segment costs about as much as the
-  second (ruling above), so the window stays at two.
+  second (see the look-back cost above), so the window stays at two.
 - Two self-redacting segments in a row, such as an email and a ticket, use up
   the window, so a value behind them keeps its text.
 - Only the forms above are matched. Leetspeak ("p4ssword"), a homoglyph outside

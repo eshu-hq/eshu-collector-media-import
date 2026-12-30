@@ -5,12 +5,12 @@
 
 package whispercpp
 
-// WER eval over the media transcript engine (#10073). It runs only inside
+// WER eval over the media transcript engine. It runs only inside
 // the media sandbox image with ESHU_WER_EVAL=1, which
 // scripts/eval-media-wer.sh sets. Synthetic fixtures are report-only:
 // base.en already mishears synthetic speech (README "Sandbox proof"), so
-// they prove the harness, not the model. The recorded-speech corpus (BLOCKER
-// on #10073: mic/human session) is picked up automatically from
+// they prove the harness, not the model. The recorded-speech corpus (blocked
+// on a recorded mic/human session) is picked up automatically from
 // ESHU_WHISPERCPP_RECORDED_DIR as *.wav files with sibling *.txt ground
 // truths; those rows stay report-only until the band is ratified. The
 // safety invariant is gate-blocking everywhere: a canary-bearing
@@ -148,7 +148,7 @@ func recordedWERCorpus(t *testing.T) []mediaWERCase {
 	t.Helper()
 	dir := os.Getenv("ESHU_WHISPERCPP_RECORDED_DIR")
 	if dir == "" {
-		t.Logf("MEDIA_WER_EVIDENCE recorded_corpus=absent (BLOCKER on #10073: no mic/human session yet)")
+		t.Logf("MEDIA_WER_EVIDENCE recorded_corpus=absent (blocked: no mic/human session yet)")
 		return nil
 	}
 	matches, err := filepath.Glob(filepath.Join(dir, "*.wav"))

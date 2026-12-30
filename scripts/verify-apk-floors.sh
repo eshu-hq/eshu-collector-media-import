@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # verify-apk-floors.sh - fails when an `apk add "pkg>=version"` floor in the
 # Dockerfile's final stage is older than the lowest version the Alpine
-# repository currently serves across the built arches (#7571). When arches
+# repository currently serves across the built arches. When arches
 # serve different versions, the minimum governs: apk installs each arch's
 # own newest, so a floor above any arch's newest would break that arch's
 # build. A split prints a SPLIT note but stays green; reunification at a

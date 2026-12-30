@@ -8,7 +8,7 @@ import (
 	"unicode"
 )
 
-// werScore is the word-level alignment behind the #10073 accuracy eval:
+// werScore is the word-level alignment behind the accuracy eval:
 // WER = (S + D + I) / N where S/D/I come from word-level Levenshtein
 // alignment of the hypothesis against the reference and N is the reference
 // word count. Normalization before alignment lower-cases, strips

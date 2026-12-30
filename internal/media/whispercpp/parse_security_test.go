@@ -3,9 +3,9 @@
 
 package whispercpp
 
-// Parsing-code security pins for the miniaudio/ggml review (#9729 gate-2
-// residual). Every claim in the README "Parsing security review" section is
-// pinned here: hostile WAV structure fails closed with ClassMalformedMedia
+// Parsing-code security pins for the miniaudio/ggml review. Every claim in
+// the README "Parsing security review" section is pinned here: hostile WAV
+// structure fails closed with ClassMalformedMedia
 // before any sample math or allocation keyed on a declared size, boundary
 // rates and layouts hold, normalization output always re-parses (so the
 // miniaudio decoder in the child only ever sees bytes this package wrote),

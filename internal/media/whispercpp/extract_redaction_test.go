@@ -39,7 +39,7 @@ func TestExtractRedactsEngineTranscriptCanariesBeforeFacts(t *testing.T) {
 	if len(result.Sections) != 2 {
 		t.Fatalf("sections = %d, want 2", len(result.Sections))
 	}
-	// The segment just before a keyword segment is withheld too (#9792): a value
+	// The segment just before a keyword segment is withheld too: a value
 	// can be spoken ahead of its label, so benign speech there costs its text.
 	if got := result.Sections[0]; got.Content != "[redacted]" || got.SourceMetadata["redacted"] != "true" {
 		t.Fatalf("segment before the keyword segment not withheld: %+v", got)

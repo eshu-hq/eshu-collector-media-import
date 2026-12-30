@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-// TestEnvelopeSourceSystemFallsBackToMediaDefault pins the Wave 2 migration of
-// envelope to textutil.FirstNonEmpty: a blank source system resolves to the
-// media default, and a padded value is trimmed.
+// TestEnvelopeSourceSystemFallsBackToMediaDefault pins how envelope resolves
+// the source system through textutil.FirstNonEmpty: a blank source system
+// resolves to the media default, and a padded value is trimmed.
 func TestEnvelopeSourceSystemFallsBackToMediaDefault(t *testing.T) {
 	t.Parallel()
 
@@ -34,9 +34,9 @@ func TestEnvelopeSourceSystemFallsBackToMediaDefault(t *testing.T) {
 	}
 }
 
-// TestEnvelopeSourceRecordIDPrefersRecordIDOverExternalID pins the precedence
-// half of the same migration: the record ID wins over the external ID, which
-// wins over the envelope key, with whitespace trimmed throughout.
+// TestEnvelopeSourceRecordIDPrefersRecordIDOverExternalID pins the source
+// record ID precedence: the record ID wins over the external ID, which wins
+// over the envelope key, with whitespace trimmed throughout.
 func TestEnvelopeSourceRecordIDPrefersRecordIDOverExternalID(t *testing.T) {
 	t.Parallel()
 

@@ -41,8 +41,8 @@
 // The engine does not sandbox itself. A caller must run it in a container
 // or namespace with no network, a read-only root filesystem holding the
 // binary and model, all capabilities dropped, no-new-privileges, a non-root
-// user, and memory and PID caps, as design 1737 section 6 and the gate-2
-// arbiter ruling require. New rejects limits above the section 6 ceilings.
+// user, and memory and PID caps, as the transcript sandbox profile requires.
+// New rejects limits above the transcript design ceilings.
 //
 // The backend decision, sandbox profile, and image packaging status are
 // recorded in README.md. The only wired caller is
