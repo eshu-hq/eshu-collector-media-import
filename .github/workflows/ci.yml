@@ -49,6 +49,7 @@ jobs:
               - 'go.sum'
               - '.golangci.yml'
             fixtures:
+              - 'testdata/**'
               - '**/testdata/**'
               - 'manifest.yaml'
               - 'specs/**'
@@ -74,6 +75,7 @@ jobs:
               - '!go.mod'
               - '!go.sum'
               - '!.golangci.yml'
+              - '!testdata/**'
               - '!**/testdata/**'
               - '!manifest.yaml'
               - '!specs/**'
@@ -89,7 +91,7 @@ jobs:
     needs: [changes]
     permissions:
       contents: read
-    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@84ec542767d3c917279e78f09f7a8b15092ce055 # v3
+    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@343f038577d14aee2ea588ee4b85827cc0467a9c # v3
     with:
       module: eshu-collector-media-import
       working-directory: .
@@ -102,6 +104,8 @@ jobs:
       run-shell: ${{ github.event_name != 'pull_request' || needs.changes.outputs.shell == 'true' || needs.changes.outputs.workflow == 'true' }}
       run-boundary: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
       boundary-command: 'CGO_ENABLED=0 go build ./... && go test -count=1 -run "TestNoCoreModuleImports|TestGAEshuPins|TestNoDatabaseDriverImports|TestDirectoryCap40NonTestGoFiles|TestFileCap500Lines" .'
+      run-conformance: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.fixtures == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
+      conformance-command: 'go test ./... -run TestProducerFixtureConformance -count=1'
       run-govulncheck: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.workflow == 'true' }}
       run-gosec: ${{ github.event_name != 'pull_request' || needs.changes.outputs.go == 'true' || needs.changes.outputs.deps == 'true' || needs.changes.outputs.misc == 'true' || needs.changes.outputs.workflow == 'true' }}
       gosec-fail-on-findings: true
