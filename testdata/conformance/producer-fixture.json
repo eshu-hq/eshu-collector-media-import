@@ -1,0 +1,209 @@
+{
+  "claim": {
+    "attempt": 1,
+    "collector_kind": "documentation",
+    "component_id": "dev.eshu.collector.media_import",
+    "config_handle": "component-config:media-import",
+    "deadline": "2026-01-02T00:00:00Z",
+    "fencing_token": "fence-1",
+    "generation_id": "canonical-generation-bd436de3f61030b8",
+    "instance_id": "media-import-conformance-1",
+    "scope": {
+      "id": "media-import-conformance-scope",
+      "kind": "documentation_source"
+    },
+    "source_run_id": "conformance-run-1",
+    "source_system": "media_import",
+    "work_item_id": "conformance-work-1"
+  },
+  "facts": [
+    {
+      "kind": "documentation_document",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "content_hash": "sha256:643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "document_id": "media-import-transcript:643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "document_type": "media",
+        "external_id": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "format": "media_transcript",
+        "language": "en",
+        "revision_id": "docmedia-643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "source_id": "media-import-transcript-643f8a8dc8bd9c19",
+        "source_metadata": {
+          "audio_stream_count": "1",
+          "duration_millis": "1000",
+          "format_family": "media_transcript",
+          "incident_media_source_class": "transcript_chunk",
+          "media_format": "wav",
+          "source_bytes": "32044",
+          "source_hash": "sha256:643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+          "transcript_segment_count": "3",
+          "transcript_status": "completed"
+        },
+        "title": "standup-briefing.wav"
+      },
+      "schema_version": "1.0.0",
+      "source_confidence": "observed",
+      "source_ref": {
+        "fact_key": "300580ee58e33ab0435e31b36b7c00771608fb17c429d98e244f977d424c63e2",
+        "generation_id": "canonical-generation-bd436de3f61030b8",
+        "record_id": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "scope_id": "media-import-conformance-scope",
+        "source_system": "media_import",
+        "uri": "media-import/standup-briefing.wav"
+      },
+      "stable_key": "300580ee58e33ab0435e31b36b7c00771608fb17c429d98e244f977d424c63e2"
+    },
+    {
+      "kind": "documentation_section",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "contains_warnings": true,
+        "content": "[redacted]",
+        "content_format": "text/plain",
+        "document_id": "media-import-transcript:643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "excerpt_hash": "sha256:017ad73325fcf108a972edac618f9edfc957c5b1de10f8b371b0a8bfa4f59e2d",
+        "heading_text": "Transcript segment",
+        "ordinal_path": [
+          3
+        ],
+        "revision_id": "docmedia-643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "section_anchor": "transcript-seg-0003",
+        "section_id": "transcript:seg-0003",
+        "source_end_ref": "time:00:00:06.600",
+        "source_metadata": {
+          "confidence_bucket": "high",
+          "end_millis": "6600",
+          "format_family": "media_transcript",
+          "incident_media_source_class": "transcript_chunk",
+          "language": "en",
+          "redacted": "true",
+          "redaction_class": "sensitive_value_redacted",
+          "segment_duration_millis": "2200",
+          "source_hash": "sha256:643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+          "start_millis": "4400",
+          "transcript_engine": "whisper.cpp",
+          "transcript_engine_version": "v1.9.5",
+          "transcript_model": "ggml-base.en.bin",
+          "transcript_model_digest": "sha256:a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002",
+          "warning": "sensitive_value_redacted"
+        },
+        "source_start_ref": "time:00:00:04.400",
+        "text_hash": "sha256:017ad73325fcf108a972edac618f9edfc957c5b1de10f8b371b0a8bfa4f59e2d"
+      },
+      "schema_version": "1.1.0",
+      "source_confidence": "observed",
+      "source_ref": {
+        "fact_key": "873e5ad67a02bcfb14c511aadfc646db3d888f5b0728fbb5c963fcade89a938b",
+        "generation_id": "canonical-generation-bd436de3f61030b8",
+        "record_id": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "scope_id": "media-import-conformance-scope",
+        "source_system": "media_import",
+        "uri": "media-import/standup-briefing.wav"
+      },
+      "stable_key": "873e5ad67a02bcfb14c511aadfc646db3d888f5b0728fbb5c963fcade89a938b"
+    },
+    {
+      "kind": "documentation_section",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "content": "Review the checkout worker health before the release window.",
+        "content_format": "text/plain",
+        "document_id": "media-import-transcript:643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "excerpt_hash": "sha256:34dcb6bde0f948ea22e19ea44a253fbb8e111a13dccf8c33d778ea3590aaf724",
+        "heading_text": "Transcript segment",
+        "ordinal_path": [
+          1
+        ],
+        "revision_id": "docmedia-643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "section_anchor": "transcript-seg-0001",
+        "section_id": "transcript:seg-0001",
+        "source_end_ref": "time:00:00:02.200",
+        "source_metadata": {
+          "confidence_bucket": "high",
+          "end_millis": "2200",
+          "format_family": "media_transcript",
+          "incident_media_source_class": "transcript_chunk",
+          "language": "en",
+          "segment_duration_millis": "2200",
+          "source_hash": "sha256:643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+          "start_millis": "0",
+          "transcript_engine": "whisper.cpp",
+          "transcript_engine_version": "v1.9.5",
+          "transcript_model": "ggml-base.en.bin",
+          "transcript_model_digest": "sha256:a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002"
+        },
+        "source_start_ref": "time:00:00:00.000",
+        "text_hash": "sha256:34dcb6bde0f948ea22e19ea44a253fbb8e111a13dccf8c33d778ea3590aaf724"
+      },
+      "schema_version": "1.1.0",
+      "source_confidence": "observed",
+      "source_ref": {
+        "fact_key": "aaf9740e25d4a7c29854679e1fce3db513be5d69fb68e0a21295bf6ae04cbb6a",
+        "generation_id": "canonical-generation-bd436de3f61030b8",
+        "record_id": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "scope_id": "media-import-conformance-scope",
+        "source_system": "media_import",
+        "uri": "media-import/standup-briefing.wav"
+      },
+      "stable_key": "aaf9740e25d4a7c29854679e1fce3db513be5d69fb68e0a21295bf6ae04cbb6a"
+    },
+    {
+      "kind": "documentation_section",
+      "observed_at": "2000-01-01T00:00:00Z",
+      "payload": {
+        "content": "Keep deployment notes concise and verify rollback readiness.",
+        "content_format": "text/plain",
+        "document_id": "media-import-transcript:643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "excerpt_hash": "sha256:d545cce8d3018c6bb44a6af74b18e0f0177d6559cd425c3bf61183ac269295e6",
+        "heading_text": "Transcript segment",
+        "ordinal_path": [
+          2
+        ],
+        "revision_id": "docmedia-643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "section_anchor": "transcript-seg-0002",
+        "section_id": "transcript:seg-0002",
+        "source_end_ref": "time:00:00:04.400",
+        "source_metadata": {
+          "confidence_bucket": "high",
+          "end_millis": "4400",
+          "format_family": "media_transcript",
+          "incident_media_source_class": "transcript_chunk",
+          "language": "en",
+          "segment_duration_millis": "2200",
+          "source_hash": "sha256:643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+          "start_millis": "2200",
+          "transcript_engine": "whisper.cpp",
+          "transcript_engine_version": "v1.9.5",
+          "transcript_model": "ggml-base.en.bin",
+          "transcript_model_digest": "sha256:a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002"
+        },
+        "source_start_ref": "time:00:00:02.200",
+        "text_hash": "sha256:d545cce8d3018c6bb44a6af74b18e0f0177d6559cd425c3bf61183ac269295e6"
+      },
+      "schema_version": "1.1.0",
+      "source_confidence": "observed",
+      "source_ref": {
+        "fact_key": "e197ce934843ef98e95bc2a863ec7b061592418de1372fc7d939f4f63ffcb4ce",
+        "generation_id": "canonical-generation-bd436de3f61030b8",
+        "record_id": "643f8a8dc8bd9c19225afffad2becfec5426180b3749cb208abdf1a6c8354efc",
+        "scope_id": "media-import-conformance-scope",
+        "source_system": "media_import",
+        "uri": "media-import/standup-briefing.wav"
+      },
+      "stable_key": "e197ce934843ef98e95bc2a863ec7b061592418de1372fc7d939f4f63ffcb4ce"
+    }
+  ],
+  "generation": {
+    "id": "canonical-generation-bd436de3f61030b8",
+    "observed_at": "2000-01-01T00:00:00Z"
+  },
+  "protocol_version": "collector-sdk/v1alpha1",
+  "state": "complete",
+  "statuses": [
+    {
+      "class": "complete",
+      "fact_count": 4
+    }
+  ]
+}

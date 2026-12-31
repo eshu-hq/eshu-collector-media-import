@@ -43,11 +43,37 @@ flowchart LR
 
 | Invocation | Behavior |
 | --- | --- |
-| `collector --version` (also `-version`, `version`) | Print the build version. |
+| `collector --version` (also `-v`, `-version`, `version`) | Print the build version. |
 | `collector seed --dest <dir> --image-ref <repo@sha256:...>` | Materialize the seed payload (caller binary, stamped `manifest.yaml`, pinned engine under `engine/`). |
 | `collector --sdk-stdio` | Serve one host claim from stdin; write one SDK result to stdout. Grant denial acks terminal `grant_denied`. |
 
 Any other invocation exits nonzero with a usage error naming those modes.
+
+## Configuration
+
+The collector defaults to disabled (`ESHU_MEDIA_IMPORT_ENABLED=true` opts in)
+and fails closed if any required setting or digest pin is missing:
+
+| Variable | Required when enabled | Role |
+| --- | --- | --- |
+| `ESHU_MEDIA_IMPORT_ENABLED` | — | Case-insensitive `true` enables collection. |
+| `ESHU_MEDIA_IMPORT_TIER` | yes | Must be `qa`. |
+| `ESHU_MEDIA_IMPORT_ARTIFACT_DIR` | yes | Absolute path to the reviewed artifact directory. |
+| `ESHU_MEDIA_IMPORT_WHISPER_BINARY_PATH` | yes | Absolute path to the pinned `whisper-cli` binary. |
+| `ESHU_MEDIA_IMPORT_WHISPER_BINARY_SHA256` | yes | 64-character hex SHA-256 digest of `whisper-cli`. |
+| `ESHU_MEDIA_IMPORT_WHISPER_MODEL_PATH` | yes | Absolute path to the pinned ggml model file. |
+| `ESHU_MEDIA_IMPORT_WHISPER_MODEL_SHA256` | yes | 64-character hex SHA-256 digest of the model file. |
+| `ESHU_MEDIA_IMPORT_WHISPER_ENGINE_VERSION` | yes | Reviewed whisper.cpp version string (for example `v1.9.5`). |
+| `ESHU_MEDIA_IMPORT_SCOPE_PREFIX` | no | Scope ID prefix (default `media-import-transcript`). |
+| `ESHU_MEDIA_IMPORT_SOURCE_SYSTEM` | no | Source system label (default `media_import`). |
+| `ESHU_MEDIA_IMPORT_MAX_ARTIFACTS` | no | Positive per-run artifact cap (default `1024`). |
+| `ESHU_COMPONENT_HOME` | stdio | Registry directory containing `registry.json` with live producer grants. |
+
+Optional OpenTelemetry settings (`OTEL_EXPORTER_OTLP_ENDPOINT`,
+`OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_INSECURE`, `TRACEPARENT`,
+`TRACESTATE`) are documented in [docs/reference/telemetry.md](docs/reference/telemetry.md).
+See [cmd/collector-media-import/README.md](cmd/collector-media-import/README.md)
+for full adapter details.
 
 ## Grant gate
 
@@ -79,6 +105,7 @@ for the full profile and pins.
 - `Dockerfile` — seed image (whisper + model + pure-Go caller).
 - `docker/satellites/transcription/Dockerfile` — transcription runtime image.
 - `specs/satellite-pins/` — per-arch engine/library/model pins.
+- `testdata/conformance/` — canonical producer fixture and SHA-256 pin verified by `TestProducerFixtureConformance`.
 
 ## Development
 
@@ -87,6 +114,7 @@ Requires Go 1.26.12:
 ```bash
 make pre-push
 make race
+go test ./... -run TestProducerFixtureConformance -count=1
 bash scripts/verify-media-transcript-sandbox.sh   # docker proof
 bash scripts/verify-apk-floors.sh --dockerfile Dockerfile
 ```

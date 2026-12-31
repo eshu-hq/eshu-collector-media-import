@@ -1,0 +1,10 @@
+{
+  "schema_version": "eshu.collector.producer_fixture_pin.v1",
+  "fixture_path": "testdata/conformance/producer-fixture.json",
+  "sha256": "e28357c285a6b82fa3b2d19209ae7cc59b90392a815094a81f275fa085e6564f",
+  "fact_count": 4,
+  "fact_kinds": [
+    "documentation_document",
+    "documentation_section"
+  ]
+}

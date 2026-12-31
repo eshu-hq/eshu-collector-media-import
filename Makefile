@@ -4,7 +4,7 @@ GOLANGCI_LINT_VERSION ?= v2.13.0
 
 export CGO_ENABLED := 0
 
-.PHONY: build test race vet lint tidy-check boundary pre-push
+.PHONY: build test race vet lint tidy-check boundary conformance pre-push
 
 build:
 	$(GO) build ./...
@@ -27,4 +27,7 @@ tidy-check:
 boundary:
 	$(GO) test -count=1 -run 'TestNoCoreModuleImports|TestGAEshuPins|TestNoDatabaseDriverImports|TestDirectoryCap40NonTestGoFiles|TestFileCap500Lines' .
 
-pre-push: vet lint tidy-check boundary build test
+conformance:
+	$(GO) test ./... -run TestProducerFixtureConformance -count=1
+
+pre-push: vet lint tidy-check boundary conformance build test
