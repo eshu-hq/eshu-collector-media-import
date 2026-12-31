@@ -99,7 +99,6 @@ for the full profile and pins.
 - `internal/media` + `internal/media/whispercpp` — transcript extraction
   and the pinned whisper.cpp engine.
 - `internal/preflight/media` — metadata-only media preflight.
-- `internal/textutil` — small shared text helpers.
 - `docs/reference/telemetry.md` — OpenTelemetry metrics, spans, W3C trace
   propagation, byte-budget fallback, and canonical stderr logging reference.
 - `Dockerfile` — seed image (whisper + model + pure-Go caller).

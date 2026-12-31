@@ -12,6 +12,17 @@ import (
 	"strings"
 )
 
+// firstNonEmpty returns the trimmed text of the first value that contains
+// non-whitespace characters, or "" when every value is blank.
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
+}
+
 func addWarnings(metadata map[string]string, warnings ...string) {
 	if len(warnings) == 0 {
 		return
