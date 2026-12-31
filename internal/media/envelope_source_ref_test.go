@@ -9,7 +9,7 @@ import (
 )
 
 // TestEnvelopeSourceSystemFallsBackToMediaDefault pins how envelope resolves
-// the source system through textutil.FirstNonEmpty: a blank source system
+// the source system through firstNonEmpty: a blank source system
 // resolves to the media default, and a padded value is trimmed.
 func TestEnvelopeSourceSystemFallsBackToMediaDefault(t *testing.T) {
 	t.Parallel()
@@ -59,5 +59,16 @@ func TestEnvelopeSourceRecordIDPrefersRecordIDOverExternalID(t *testing.T) {
 	env = envelope(fallback, "media_fact", "fallback-key", map[string]any{"ok": true})
 	if got := env.SourceRef.SourceRecordID; got != "ext-2" {
 		t.Fatalf("SourceRecordID = %q, want the external ID fallback", got)
+	}
+}
+
+func TestFirstNonEmpty(t *testing.T) {
+	t.Parallel()
+
+	if got := firstNonEmpty("", "   \t\n ", "  alpha  ", "beta"); got != "alpha" {
+		t.Fatalf("firstNonEmpty() = %q, want %q", got, "alpha")
+	}
+	if got := firstNonEmpty("", " \t "); got != "" {
+		t.Fatalf("firstNonEmpty(blank...) = %q, want empty string", got)
 	}
 }

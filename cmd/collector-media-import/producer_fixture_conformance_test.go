@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -210,15 +211,15 @@ func TestProducerFixtureConformance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read committed pin %s: %v", producerFixturePinRelPath, err)
 	}
-	var pin producerFixturePin
+	var pin conformance.ProducerFixturePin
 	if err := json.Unmarshal(pinRaw, &pin); err != nil {
 		t.Fatalf("decode committed pin %s: %v", producerFixturePinRelPath, err)
 	}
 
 	var firstCollected sdkcollector.Result
 	collectedOnce := false
-	artifact, err := verifyProducerFixture(verifyProducerFixtureOptions{
-		producerFixtureOptions: producerFixtureOptions{
+	artifact, err := conformance.VerifyProducerFixture(conformance.VerifyProducerFixtureOptions{
+		ProducerFixtureOptions: conformance.ProducerFixtureOptions{
 			PayloadSchemas:          schemas,
 			Contract:                &contract,
 			Manifest:                &manifest,
@@ -252,12 +253,12 @@ func TestProducerFixtureConformance(t *testing.T) {
 	if !reflect.DeepEqual(artifact.FactKinds, wantKinds) {
 		t.Fatalf("emitted fact kinds = %v, want manifest kinds %v", artifact.FactKinds, wantKinds)
 	}
-	wantPin := artifact.pin(producerFixtureRelPath)
+	wantPin := artifact.Pin(producerFixtureRelPath)
 	if !reflect.DeepEqual(pin, wantPin) {
 		t.Fatalf("committed pin = %+v, want %+v", pin, wantPin)
 	}
-	if pin.SchemaVersion != producerFixturePinSchemaVersion {
-		t.Fatalf("pin schema_version = %q, want %q", pin.SchemaVersion, producerFixturePinSchemaVersion)
+	if pin.SchemaVersion != conformance.ProducerFixturePinSchemaVersion {
+		t.Fatalf("pin schema_version = %q, want %q", pin.SchemaVersion, conformance.ProducerFixturePinSchemaVersion)
 	}
 	if bytes.Contains(artifact.CanonicalJSON, []byte("ops.placeholder@example.test")) {
 		t.Fatal("canonical fixture leaked redacted email address")
@@ -265,7 +266,7 @@ func TestProducerFixtureConformance(t *testing.T) {
 
 	t.Run("rejects_leaks_and_nondeterminism", func(t *testing.T) {
 		t.Parallel()
-		baseOpts := producerFixtureOptions{
+		baseOpts := conformance.ProducerFixtureOptions{
 			PayloadSchemas:          schemas,
 			Contract:                &contract,
 			Manifest:                &manifest,
@@ -276,18 +277,18 @@ func TestProducerFixtureConformance(t *testing.T) {
 		// Loopback URL leak in payload must fail closed.
 		loopbackRes := firstCollected
 		loopbackFacts := append([]sdkcollector.Fact(nil), firstCollected.Facts...)
-		badPayload := shallowCopyStringMap(loopbackFacts[0].Payload)
+		badPayload := maps.Clone(loopbackFacts[0].Payload)
 		badPayload["title"] = "http://127.0.0.1:8080/internal"
 		loopbackFacts[0].Payload = badPayload
 		loopbackRes.Facts = loopbackFacts
-		if _, err := recordProducerFixture(loopbackRes, baseOpts); err == nil {
+		if _, err := conformance.RecordProducerFixture(loopbackRes, baseOpts); err == nil {
 			t.Fatal("expected loopback URL leak to be rejected")
 		}
 
 		// Non-deterministic repeated Collect must fail closed.
 		call := 0
-		if _, err := verifyProducerFixture(verifyProducerFixtureOptions{
-			producerFixtureOptions: baseOpts,
+		if _, err := conformance.VerifyProducerFixture(conformance.VerifyProducerFixtureOptions{
+			ProducerFixtureOptions: baseOpts,
 			Collect: func() (sdkcollector.Result, error) {
 				call++
 				res, collectErr := collectConformanceResult(t, manifest)
