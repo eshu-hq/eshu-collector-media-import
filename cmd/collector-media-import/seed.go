@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	mediaComponentID = "dev.eshu.collector.media_import"
+	mediaComponentID = "dev.eshu.collector.media-import"
 	// mediaSeedImageRepo is the only repository the seed stamp accepts. A
 	// well-formed digest from any other repo is refused: the installed
 	// manifest must name the bytes kubelet actually pulled for this

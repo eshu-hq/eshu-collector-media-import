@@ -2,7 +2,8 @@ name: release
 
 # Publishes per-arch (linux/amd64, linux/arm64) seed images plus a
 # multi-arch manifest list on every push to main and every v* tag.
-# A v* tag must match manifest.yaml metadata.version.
+# A v* tag must point at the protected main head and match manifest.yaml
+# metadata.version.
 on:
   push:
     branches:
@@ -41,7 +42,20 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Require the tag to be contained in protected main
+        id: main_tag_chk
+        if: github.ref_type == 'tag'
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          TAG_COMMIT: ${{ github.sha }}
+        run: |
+          git fetch origin main --quiet
+          if ! git merge-base --is-ancestor "${TAG_COMMIT}" origin/main; then
+            echo "tag '${TAG_NAME}' points at ${TAG_COMMIT}, which is not contained in origin/main" >&2
+            exit 1
+          fi
       - name: Require the tag to match the manifest version
         if: github.ref_type == 'tag'
         env:

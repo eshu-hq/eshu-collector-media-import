@@ -42,7 +42,7 @@ func stdioClaimRequest(t *testing.T, mutate func(*sdkStdioRequest)) []byte {
 			},
 		},
 		Claim: sdkcollector.Claim{
-			ComponentID:   "dev.eshu.collector.media_import",
+			ComponentID:   "dev.eshu.collector.media-import",
 			InstanceID:    "media-import-seed-1",
 			CollectorKind: "documentation",
 			SourceSystem:  "media_import",
