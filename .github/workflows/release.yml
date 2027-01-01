@@ -42,8 +42,9 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Require the tag to point at the protected main head
+      - name: Require the tag to be contained in protected main
         id: main_tag_chk
         if: github.ref_type == 'tag'
         env:
@@ -51,9 +52,8 @@ jobs:
           TAG_COMMIT: ${{ github.sha }}
         run: |
           git fetch origin main --quiet
-          main_head="$(git rev-parse origin/main)"
-          if [[ "${TAG_COMMIT}" != "${main_head}" ]]; then
-            echo "tag '${TAG_NAME}' points at ${TAG_COMMIT}, not the protected main head ${main_head}" >&2
+          if ! git merge-base --is-ancestor "${TAG_COMMIT}" origin/main; then
+            echo "tag '${TAG_NAME}' points at ${TAG_COMMIT}, which is not contained in origin/main" >&2
             exit 1
           fi
       - name: Require the tag to match the manifest version
