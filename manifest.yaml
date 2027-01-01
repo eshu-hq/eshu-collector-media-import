@@ -30,15 +30,14 @@ spec:
     sdkProtocol: collector-sdk/v1alpha1
     adapter: process
   artifacts:
-    # Local-proof content digests from the integration `docker build` of
-    # Dockerfile (2026-11-06, both gates PASS per arch).
+    # Published v0.1.0 GHCR content digests (linux/amd64 and linux/arm64).
     # Promotion re-pins these entries to the pushed digests; manifest_test.go
     # checks the pin shape (this repository, non-zero sha256, one per
     # platform), not the digest bytes.
     - platform: linux/amd64
-      image: ghcr.io/eshu-hq/eshu-collector-media-import@sha256:bae515ec1b7543696a1641eccbfa7c5e6c73220702573c54690f771eee455ce4
+      image: ghcr.io/eshu-hq/eshu-collector-media-import@sha256:d960c9afb03769ea595bacd83d9ca8b2edc7db7d274155bd2d4297f93a44bb18
     - platform: linux/arm64
-      image: ghcr.io/eshu-hq/eshu-collector-media-import@sha256:348d7ae76d875e52eb95ebfc25ede0599dc959e7d4fd74a0a2c3efdba98bfb22
+      image: ghcr.io/eshu-hq/eshu-collector-media-import@sha256:3daceb18a278b34801f97230f635f56137b8ea0bdf34dbe2673955e22e76349e
   emittedFacts:
     - kind: documentation_document
       payloadSchemaRef: documentation_document
