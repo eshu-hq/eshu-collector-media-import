@@ -3,7 +3,7 @@
 # Identity is pinned: the worker's claim-capable activation must equal
 # metadata.id/metadata.version here before the host admits the satellite,
 # and the emitted families below must be covered by a live producer grant
-# for dev.eshu.collector.media_import, or host admission refuses the
+# for dev.eshu.collector.media-import, or host admission refuses the
 # component (core-owned kinds are never admittable without grants).
 # The satellite speaks collector-sdk/v1alpha1 over stdio (--sdk-stdio):
 # one host claim drains the activation artifact dir through the pinned
@@ -17,12 +17,12 @@
 apiVersion: eshu.dev/v1alpha1
 kind: ComponentPackage
 metadata:
-  id: dev.eshu.collector.media_import
+  id: dev.eshu.collector.media-import
   name: Media-import transcription collector
   publisher: eshu-hq
   version: 0.1.0
 spec:
-  compatibleCore: ">=0.0.5 <0.2.0"
+  compatibleCore: ">=0.1.1 <0.2.0"
   componentType: collector
   collectorKinds:
     - documentation
@@ -33,18 +33,21 @@ spec:
     # Local-proof content digests from the integration `docker build` of
     # Dockerfile (2026-11-06, both gates PASS per arch).
     # Promotion re-pins these entries to the pushed digests; manifest_test.go
-    # binds the entries to the proven constants so a divergent fill fails.
+    # checks the pin shape (this repository, non-zero sha256, one per
+    # platform), not the digest bytes.
     - platform: linux/amd64
       image: ghcr.io/eshu-hq/eshu-collector-media-import@sha256:bae515ec1b7543696a1641eccbfa7c5e6c73220702573c54690f771eee455ce4
     - platform: linux/arm64
       image: ghcr.io/eshu-hq/eshu-collector-media-import@sha256:348d7ae76d875e52eb95ebfc25ede0599dc959e7d4fd74a0a2c3efdba98bfb22
   emittedFacts:
     - kind: documentation_document
+      payloadSchemaRef: documentation_document
       schemaVersions:
         - 1.0.0
       sourceConfidence:
         - observed
     - kind: documentation_section
+      payloadSchemaRef: documentation_section
       schemaVersions:
         - 1.1.0
       sourceConfidence:

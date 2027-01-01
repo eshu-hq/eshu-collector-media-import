@@ -2,7 +2,7 @@
   "claim": {
     "attempt": 1,
     "collector_kind": "documentation",
-    "component_id": "dev.eshu.collector.media_import",
+    "component_id": "dev.eshu.collector.media-import",
     "config_handle": "component-config:media-import",
     "deadline": "2026-01-02T00:00:00Z",
     "fencing_token": "fence-1",

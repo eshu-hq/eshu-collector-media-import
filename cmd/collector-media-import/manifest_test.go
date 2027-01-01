@@ -6,6 +6,7 @@ package main
 import (
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/eshu-hq/eshu-sdk/collector/componentgrant"
@@ -13,16 +14,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// provenSeedImages are the dispatch-proven seed images: the integration
-// `docker build` of Dockerfile records its content digests here (both
-// gates PASS per arch), and the manifest artifacts entries pin the same
-// digests. A seed rebuild re-pins these constants in the same commit as the
-// manifest fill.
-const provenSeedImageAmd64 = "ghcr.io/eshu-hq/eshu-collector-media-import@sha256:bae515ec1b7543696a1641eccbfa7c5e6c73220702573c54690f771eee455ce4"
+// seedImagePattern is the only artifact image shape the manifest may pin:
+// this component's seed repository addressed by a full sha256 content digest.
+// The digest value itself is whatever the release pipeline published, so the
+// test checks shape, not bytes.
+var seedImagePattern = regexp.MustCompile(`^` + regexp.QuoteMeta(mediaSeedImageRepo) + `@sha256:([0-9a-f]{64})$`)
 
-const provenSeedImageArm64 = "ghcr.io/eshu-hq/eshu-collector-media-import@sha256:348d7ae76d875e52eb95ebfc25ede0599dc959e7d4fd74a0a2c3efdba98bfb22"
-
-var seedDigestPattern = regexp.MustCompile(`^.+@sha256:[A-Fa-f0-9]{64}$`)
+// zeroDigest is the all-zero placeholder a pin fill must never leave behind.
+var zeroDigest = strings.Repeat("0", 64)
 
 // loadSeedManifest decodes the authored component manifest without
 // producer-grant context: documentation_document and documentation_section
@@ -54,8 +53,14 @@ func TestSeedManifestIdentity(t *testing.T) {
 	if manifest.Kind != "ComponentPackage" {
 		t.Fatalf("kind = %q, want ComponentPackage", manifest.Kind)
 	}
-	if manifest.Metadata.ID != "dev.eshu.collector.media_import" {
-		t.Fatalf("metadata.id = %q, want dev.eshu.collector.media_import", manifest.Metadata.ID)
+	if manifest.Metadata.ID != "dev.eshu.collector.media-import" {
+		t.Fatalf("metadata.id = %q, want dev.eshu.collector.media-import", manifest.Metadata.ID)
+	}
+	if manifest.Metadata.ID != mediaComponentID {
+		t.Fatalf("metadata.id = %q, want the seed identity %q", manifest.Metadata.ID, mediaComponentID)
+	}
+	if manifest.Spec.CompatibleCore != ">=0.1.1 <0.2.0" {
+		t.Fatalf("compatibleCore = %q, want %q", manifest.Spec.CompatibleCore, ">=0.1.1 <0.2.0")
 	}
 	if manifest.Metadata.Name != "Media-import transcription collector" {
 		t.Fatalf("metadata.name = %q, want Media-import transcription collector", manifest.Metadata.Name)
@@ -83,30 +88,37 @@ func TestSeedManifestRuntime(t *testing.T) {
 	}
 }
 
-// TestSeedManifestArtifactPinsDispatchProvenImage proves each artifact
-// entry names exactly the dispatch-proven digest-pinned seed image for its
-// platform: the host launches these bytes and nothing else.
-func TestSeedManifestArtifactPinsDispatchProvenImage(t *testing.T) {
+// TestSeedManifestArtifactPinsDigestImage proves the manifest pins exactly
+// one seed image per platform, each this component's repository at a full,
+// non-zero sha256 content digest: the host launches these bytes and nothing
+// else.
+func TestSeedManifestArtifactPinsDigestImage(t *testing.T) {
 	t.Parallel()
 
 	manifest := loadSeedManifest(t)
-	want := map[string]string{
-		"linux/amd64": provenSeedImageAmd64,
-		"linux/arm64": provenSeedImageArm64,
-	}
-	if len(manifest.Spec.Artifacts) != len(want) {
-		t.Fatalf("artifacts = %d, want exactly %d pinned seed images", len(manifest.Spec.Artifacts), len(want))
+	seen := map[string]int{"linux/amd64": 0, "linux/arm64": 0}
+	if len(manifest.Spec.Artifacts) != len(seen) {
+		t.Fatalf("artifacts = %d, want exactly %d pinned seed images", len(manifest.Spec.Artifacts), len(seen))
 	}
 	for _, artifact := range manifest.Spec.Artifacts {
-		expected, ok := want[artifact.Platform]
-		if !ok {
+		if err := artifact.Validate(); err != nil {
+			t.Fatalf("artifact %q fails the digest gate: %v", artifact.Platform, err)
+		}
+		if _, ok := seen[artifact.Platform]; !ok {
 			t.Fatalf("artifact platform %q is not a pinned seed platform", artifact.Platform)
 		}
-		if !seedDigestPattern.MatchString(artifact.Image) {
-			t.Fatalf("artifact image %q is not digest-pinned (want repo@sha256:<64hex>)", artifact.Image)
+		seen[artifact.Platform]++
+		match := seedImagePattern.FindStringSubmatch(artifact.Image)
+		if match == nil {
+			t.Fatalf("artifact image %q is not %s@sha256:<64 lowercase hex>", artifact.Image, mediaSeedImageRepo)
 		}
-		if artifact.Image != expected {
-			t.Fatalf("artifact image %q != dispatch-proven seed image %q", artifact.Image, expected)
+		if match[1] == zeroDigest {
+			t.Fatalf("artifact image %q carries the all-zero placeholder digest", artifact.Image)
+		}
+	}
+	for platform, count := range seen {
+		if count != 1 {
+			t.Fatalf("artifact platform %q appears %d times, want exactly 1", platform, count)
 		}
 	}
 }
@@ -133,6 +145,9 @@ func TestSeedManifestEmittedFacts(t *testing.T) {
 		got := manifest.Spec.EmittedFacts[i]
 		if got.Kind != w.kind {
 			t.Fatalf("emittedFacts[%d].kind = %q, want %q", i, got.Kind, w.kind)
+		}
+		if got.PayloadSchemaRef != w.kind {
+			t.Fatalf("emittedFacts[%d].payloadSchemaRef = %q, want the kind-keyed fixture-pack ref %q", i, got.PayloadSchemaRef, w.kind)
 		}
 		if len(got.SchemaVersions) != len(w.versions) {
 			t.Fatalf("emittedFacts[%d].schemaVersions = %q, want %q", i, got.SchemaVersions, w.versions)

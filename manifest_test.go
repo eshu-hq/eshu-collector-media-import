@@ -37,8 +37,8 @@ func TestManifestMatchesEmbedded(t *testing.T) {
 	if err := yaml.Unmarshal(EmbeddedManifest, &doc); err != nil {
 		t.Fatalf("unmarshal manifest.yaml: %v", err)
 	}
-	if doc.Metadata.ID != "dev.eshu.collector.media_import" {
-		t.Fatalf("metadata.id = %q, want dev.eshu.collector.media_import", doc.Metadata.ID)
+	if doc.Metadata.ID != "dev.eshu.collector.media-import" {
+		t.Fatalf("metadata.id = %q, want dev.eshu.collector.media-import", doc.Metadata.ID)
 	}
 	if doc.Metadata.Version != "0.1.0" {
 		t.Fatalf("metadata.version = %q, want 0.1.0", doc.Metadata.Version)

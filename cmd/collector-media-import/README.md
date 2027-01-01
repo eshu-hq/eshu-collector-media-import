@@ -34,7 +34,7 @@ Package `main`; nothing is imported by other packages.
 ## Satellite seed
 
 Repo-root `manifest.yaml` is the component package
-(`dev.eshu.collector.media_import` 0.1.0, `collector-sdk/v1alpha1`,
+(`dev.eshu.collector.media-import` 0.1.0, `collector-sdk/v1alpha1`,
 emitted families `documentation_document` 1.0.0 plus
 `documentation_section` 1.1.0), embedded via root `EmbeddedManifest`.
 Repo-root `Dockerfile` rebuilds the pinned whisper/model stages and adds
